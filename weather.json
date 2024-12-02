@@ -1,0 +1,29 @@
+{
+	"lat": 40.7306,
+	"lon": -73.9352,
+	"timezone": "America/New_York",
+	"timezone_offset": -18000,
+	"current": {
+		"dt": 1733175766,
+		"sunrise": 1733140930,
+		"sunset": 1733174937,
+		"temp": 276.22,
+		"feels_like": 270.91,
+		"pressure": 1021,
+		"humidity": 50,
+		"dew_point": 267.53,
+		"uvi": 0,
+		"clouds": 100,
+		"visibility": 10000,
+		"wind_speed": 7.72,
+		"wind_deg": 330,
+		"weather": [
+			{
+				"id": 804,
+				"main": "Clouds",
+				"description": "overcast clouds",
+				"icon": "04n"
+			}
+		]
+	}
+}
