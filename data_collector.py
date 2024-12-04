@@ -28,10 +28,11 @@ def station_information():
             new_data = {
                 "station_id": station["station_id"],
                 "capacity": station["capacity"],
-                "location": {"lat": station["lat"], "lng": station["lon"]}
+                "lat": station["lat"],
+                "lng": station["lon"]
             }
 
-            producer.send("station_information", json.dumps(new_data).encode("utf-8"))
+            send_message(None, new_data, "station_information")
 
 #==========================================================================================================
 
@@ -49,11 +50,12 @@ def station_status():
 
             new_data = {
                 "station_id": station["station_id"],
+                "station_name":station["name"],
                 "num_bikes_avaiable": station.get("num_bikes_available", 0),
                 "num_docks_available": station.get("num_docks_available", 0)
             }
 
-            producer.send("station_status", json.dumps(new_data).encode("utf-8"))
+            send_message(None, new_data, "station_status")
         
     return ttl
 
@@ -68,10 +70,9 @@ def weather_info():
         with open("weather.json", "w") as f:
             json.dump(req_data, f, indent="\t")
 
-        
-
         new_data = {
-            "time": datetime.fromtimestamp(req_data["current"]["dt"]).strftime("%Y-%m-%d %H:%M:%S"),
+            #"time": datetime.fromtimestamp(req_data["current"]["dt"]).strftime("%Y-%m-%d %H:%M:%S"),
+            "time": req_data["current"]["dt"],
             "temp": req_data["current"]["temp"],
             "clouds": req_data["current"]["clouds"],
             "wind_speed": req_data["current"]["wind_speed"],
@@ -79,11 +80,20 @@ def weather_info():
 
         print(new_data)
 
-        producer.send("station_information", json.dumps(new_data).encode("utf-8"))
+        send_message(None, new_data, "weather_info")
     else:
         print("Error")
 
     #producer.send("weather_info", json.dumps(new_data).encode("utf-8"))
+
+#==========================================================================================================
+
+def send_message(data: dict, stream: str):
+
+    producer.send(stream,json.dumps(data).encode("utf-8"))
+
+    producer.flush()
+    
 
 #==========================================================================================================
 
@@ -92,6 +102,7 @@ if __name__ == "__main__":
     weather_info()
 
     '''
+
     ttl=station_status()
 
     schedule.every(ttl).seconds.do(station_status)
