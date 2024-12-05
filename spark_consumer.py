@@ -1,6 +1,7 @@
 from kafka import KafkaConsumer
 from pyspark.sql import SparkSession
 from pyspark.sql.window import Window
+from pyspark.sql import functions as F
 from pyspark.sql.functions import from_json, col, count, avg, to_timestamp,first,lit,window,stddev_samp
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType,LongType, DecimalType
 
@@ -40,14 +41,22 @@ def read_kafka_message(dataframe,message):
     
     return data
 
-def data_processing(status_df,info_df):
+def data_processing(status_df,info_df,weather_df):
     sum_capacity=info_df.select(sum("capacity")).first()[0]
     station_joined= status_df.join(info_df,on="station_id",how="inner")
 
     station_util = station_joined.withColumn("utilization", (col("capacity") - col("num_docks_available"))/col("capacity"))
 
+    station_util=station_util.withColumn("bike_usage",(col("capacity")-col("num_bikes_available"))/col("capacity"))
+
+    weather_cor_bikes=station_util.groupby(window(col("timestamp"),"10 minutes")).agg(
+        avg("bike_usage").alias("bike_util"),
+    ).join(weather_df,on="timestamp",how="inner")
+
     city_util = status_df.select((sum("num_docks_available")/sum_capacity).alias("utilization across the city"),
     col("time"))
+
+
 
     hourly_station_util = station_util.groupBy(window(col("timestamp"),"1 hour"),col("station_id")).agg(
         avg("utilization").alias("average_docking_station_utilisation"),
