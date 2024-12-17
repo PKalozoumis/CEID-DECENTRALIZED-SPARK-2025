@@ -1,0 +1,58 @@
+bin/kafka-console-producer.sh --topic station_information --bootstrap-server localhost:9092
+{'timestamp': 1733570689, 'station_id': '666', 'station_name': 'Dista 01 St', 'capacity': 25, 'lat': 40.638196, 'lng': -74.013821}
+
+bin/kafka-console-producer.sh --topic station_status --bootstrap-server localhost:9092
+{'timestamp': 1733570685, 'station_id': '666', 'num_bikes_available': 12, 'num_docks_available': 3}
+
+
+Max test
+
+{'timestamp': 1733570685, 'station_id': '666', 'num_bikes_available': 15, 'num_docks_available': 3}
+{'timestamp': 1733570683, 'station_id': '666', 'num_bikes_available': 15, 'num_docks_available': 3}
+{'timestamp': 1733570687, 'station_id': '666', 'num_bikes_available': 15, 'num_docks_available': 3}
+
+{'timestamp': 1733570681, 'station_id': '333', 'num_bikes_available': 15, 'num_docks_available': 3}
+
+{'timestamp': 1733570691, 'station_id': '444', 'num_bikes_available': 15, 'num_docks_available': 3}
+
+
+
+EXPERIMENT 1
+=====================================================================================================
+DESCRIPTION
+----------------------------------------------------------------------
+I run the consumer
+
+I run the producer
+	Info: {'timestamp': 10, 'station_id': '666', 'station_name': 'Dista 01 St', 'capacity': 25, 'lat': 40.638196, 'lng': -74.013821}
+	Status: {'timestamp': 12, 'station_id': '666', 'num_bikes_available': 12, 'num_docks_available': 3}
+
+I run the console producer for information:
+	bin/kafka-console-producer.sh --topic station_information --bootstrap-server localhost:9092
+	{'timestamp': 20, 'station_id': '666', 'station_name': 'Dista 01 St', 'capacity': 25, 'lat': 40.638196, 'lng': -74.013821}
+	
+Right now there are two station_informations
+	
+I run the console producer for status:
+	{'timestamp': 21, 'station_id': '666', 'num_bikes_available': 12, 'num_docks_available': 3}
+
+RESULT:
+----------------------------------------------------------------------
+New status joined with both informations
+	
+INTENDED RESULT:
+----------------------------------------------------------------------
+New status should have only joined with new information
+	
+PROPOSED SOLUTIONS:
+----------------------------------------------------------------------
+Add same windows on both information and status, dictated by informations's ttl
+Each status should only join with the info from the matching window
+	Bad
+	I don't want both of them to have window
+	Pyspark screams that there are two event time columns
+	
+Match status with info where info.time < status < info.time + ttl
+
+FINAL SOLUTION:
+----------------------------------------------------------------------

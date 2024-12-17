@@ -4,6 +4,8 @@ import time
 from kafka import KafkaProducer
 import json
 from datetime import datetime
+import argparse
+import sys
 
 API_KEY = None
 
@@ -14,107 +16,183 @@ STATION_INFORMATION_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_informa
 STATION_STATUS_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_status.json"
 WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lon=-73.935242&exclude=minutely,hourly,daily&appid={API_KEY}"
 
+weather_api_rate = 10 #Seconds
+args = None
 producer = KafkaProducer(bootstrap_servers="localhost:9092")
+
+info_ttl = None
+status_ttl = None
+
+test_stations = []
+
+rounds = 0
 
 #==========================================================================================================
 
 def station_information():
-    info = requests.get(STATION_INFORMATION_URL)
 
-    if info.ok:
-        req_data = info.json()
-        for station in req_data["data"]["stations"]:
+    data = None
+
+    test_stations.clear()
+    temp_station_count = 0
+
+    if args.test:
+        with open("test/station_information.json", "r") as f:
+            data = json.load(f)
+    else:
+        info = requests.get(STATION_INFORMATION_URL)
+
+        if info.ok:
+            data = info.json()
+
+    if data is not None:
+        for station in data["data"]["stations"]:
+
+            if args.limit is not None and temp_station_count == args.limit:
+                break
 
             new_data = {
+                "timestamp": data["last_updated"],
                 "station_id": station["station_id"],
+                "station_name": station["name"],
                 "capacity": station["capacity"],
                 "lat": station["lat"],
                 "lng": station["lon"]
             }
 
-            send_message(None, new_data, "station_information")
+            send_message(new_data, "station_information")
+
+            if args.limit is not None:
+
+                test_stations.append(new_data["station_id"])
+
+                temp_station_count += 1
+
+                if temp_station_count == args.limit:
+                    break
 
 #==========================================================================================================
 
 def station_status():
-    info = requests.get(STATION_STATUS_URL)
-    ttl = None
+    
+    global status_ttl
+    global rounds
+    data = None
 
-    if info.ok:
-        print("Refreshing station status...")
-        req_data = info.json()
+    temp_station_count = 0
 
-        ttl=min(300, req_data["ttl"])
+    if args.test:
+        with open("test/station_status.json", "r") as f:
+            data = json.load(f)
+    else:
+        info = requests.get(STATION_STATUS_URL)
 
-        for station in req_data["data"]["stations"]:
+        if info.ok:
+            print("Refreshing station status...")
+            data = info.json()
+
+    if data is not None:
+        if args.status_ttl is None and args.ttl is None:
+            status_ttl=min(300, data["ttl"])
+
+        for station in data["data"]["stations"]:
+
+            if args.limit is not None:
+                if station["station_id"] not in test_stations:
+                    continue
+                else:
+                    temp_station_count += 1
+
+                if temp_station_count == args.limit:
+                    break
 
             new_data = {
+                "timestamp": data["last_updated"] if rounds == 0 else station["last_reported"],
                 "station_id": station["station_id"],
-                "station_name":station["name"],
-                "num_bikes_avaiable": station.get("num_bikes_available", 0),
+                "num_bikes_available": station.get("num_bikes_available", 0),
                 "num_docks_available": station.get("num_docks_available", 0)
             }
 
-            send_message(None, new_data, "station_status")
-        
-    return ttl
+            send_message(new_data, "station_status")
+
+    rounds += 1
 
 #==========================================================================================================
 
 def weather_info():
-    info = requests.get(WEATHER_URL)
 
-    if info.ok:
-        req_data = info.json()
+    data = None
 
-        with open("weather.json", "w") as f:
-            json.dump(req_data, f, indent="\t")
+    if args.test:
+        with open("test/weather_info.json", "r") as f:
+            data = json.load(f)
+    else:
+        info = requests.get(WEATHER_URL)
 
+        if info.ok:
+            data = info.json()
+
+    if data is not None:
         new_data = {
             #"time": datetime.fromtimestamp(req_data["current"]["dt"]).strftime("%Y-%m-%d %H:%M:%S"),
-            "time": req_data["current"]["dt"],
-            "temp": req_data["current"]["temp"],
-            "clouds": req_data["current"]["clouds"],
-            "wind_speed": req_data["current"]["wind_speed"],
+            "timestamp": data["current"]["dt"],
+            "temp": data["current"]["temp"],
+            "clouds": data["current"]["clouds"],
+            "wind_speed": data["current"]["wind_speed"],
         }
 
-        print(new_data)
-
-        send_message(None, new_data, "weather_info")
+        send_message(new_data, "weather_info")
     else:
         print("Error")
-
-    #producer.send("weather_info", json.dumps(new_data).encode("utf-8"))
 
 #==========================================================================================================
 
 def send_message(data: dict, stream: str):
-
+    print(f"To {stream}: {data}")
     producer.send(stream,json.dumps(data).encode("utf-8"))
-
     producer.flush()
-    
 
 #==========================================================================================================
 
 if __name__ == "__main__":
 
-    weather_info()
+    #Arguments (for testing purposes)
+    parser = argparse.ArgumentParser(description="Kafka producer for the bike sharing analytics system", allow_abbrev=False)
+    parser.add_argument("--test", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("-ttl", type=int, action=argparse._StoreAction, default=None)
+    parser.add_argument("-info-ttl", type=int, action=argparse._StoreAction, default=None)
+    parser.add_argument("-status-ttl", type=int, action=argparse._StoreAction, default=None)
+    parser.add_argument("-rounds", type=int, action=argparse._StoreAction, default=None)
+    parser.add_argument("-limit", type=int, action=argparse._StoreAction, default=None)
+    args = parser.parse_args()
 
-    '''
+    status_ttl = args.status_ttl if args.status_ttl is not None else args.ttl
+    info_ttl = args.info_ttl if args.info_ttl is not None else args.ttl
 
-    ttl=station_status()
+    if info_ttl is None:
+        info_ttl = 86400 #A day in seconds
 
-    schedule.every(ttl).seconds.do(station_status)
-    
-    try:
-        while True:
-            schedule.run_pending()
-            time.sleep(1)
-    except:
-        print("Stopping...")
+    if args.test:
+        station_status()
+        station_information()
+        weather_info()
+    else:
+        rounds = 0
+
+        station_information()
+        station_status()
+
+        schedule.every(weather_api_rate).seconds.do(weather_info)
+        schedule.every(status_ttl).seconds.do(station_status)
+        schedule.every(info_ttl).seconds.do(station_information)
         
-    finally:
-        producer.flush()
-        producer.close()
-    '''
+        try:
+            while args.rounds is None or rounds < args.rounds:
+                schedule.run_pending()
+                time.sleep(1)
+        except:
+            print("Stopping...")
+            
+        finally:
+            producer.flush()
+            producer.close()

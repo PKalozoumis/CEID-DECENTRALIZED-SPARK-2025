@@ -4,25 +4,26 @@
 	"timezone": "America/New_York",
 	"timezone_offset": -18000,
 	"current": {
-		"dt": 1733175766,
-		"sunrise": 1733140930,
-		"sunset": 1733174937,
-		"temp": 276.22,
-		"feels_like": 270.91,
-		"pressure": 1021,
-		"humidity": 50,
-		"dew_point": 267.53,
-		"uvi": 0,
-		"clouds": 100,
+		"dt": 1733506575,
+		"sunrise": 1733486758,
+		"sunset": 1733520502,
+		"temp": 274.19,
+		"feels_like": 267.57,
+		"pressure": 1019,
+		"humidity": 42,
+		"dew_point": 263.86,
+		"uvi": 1.38,
+		"clouds": 20,
 		"visibility": 10000,
-		"wind_speed": 7.72,
-		"wind_deg": 330,
+		"wind_speed": 9.77,
+		"wind_deg": 320,
+		"wind_gust": 15.43,
 		"weather": [
 			{
-				"id": 804,
+				"id": 801,
 				"main": "Clouds",
-				"description": "overcast clouds",
-				"icon": "04n"
+				"description": "few clouds",
+				"icon": "02d"
 			}
 		]
 	}
