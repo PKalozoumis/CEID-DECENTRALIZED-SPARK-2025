@@ -1,11 +1,11 @@
 # Start Zookeeper
-/opt/kafka/bin/zookeeper-server-start.sh -daemon /opt/kafka/config/zookeeper.properties 
+#/opt/kafka/bin/zookeeper-server-start.sh -daemon /opt/kafka/config/zookeeper.properties 
 
-sleep 3
+#sleep 3
 # Start Kafka Server
-/opt/kafka/bin/kafka-server-start.sh -daemon /opt/kafka/config/server.properties
+#/opt/kafka/bin/kafka-server-start.sh -daemon /opt/kafka/config/server.properties
 
-sleep 3
+#sleep 3
 
 # Create the necessary Kafka topics
 echo "Creating Kafka topics..."

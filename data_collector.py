@@ -25,6 +25,8 @@ status_ttl = None
 
 test_stations = []
 
+max_status_time = {}
+
 rounds = 0
 
 #==========================================================================================================
@@ -108,12 +110,19 @@ def station_status():
 
             new_data = {
                 "timestamp": data["last_updated"] if rounds == 0 else station["last_reported"],
+                "last_updated": data["last_updated"],
                 "station_id": station["station_id"],
                 "num_bikes_available": station.get("num_bikes_available", 0),
                 "num_docks_available": station.get("num_docks_available", 0)
             }
 
-            send_message(new_data, "station_status")
+            timestamp = int(new_data["timestamp"])
+
+            if timestamp > max_status_time.get(new_data["station_id"], 0):
+                print(f"New max timestamp for {new_data['station_id']}: {timestamp}")
+                max_status_time[new_data["station_id"]] = timestamp
+
+                send_message(new_data, "station_status")
 
     rounds += 1
 

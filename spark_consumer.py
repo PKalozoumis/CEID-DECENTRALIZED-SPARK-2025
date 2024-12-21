@@ -3,7 +3,7 @@ from pyspark.sql import SparkSession, DataFrame
 from pyspark.sql.streaming.query import StreamingQuery
 from pyspark.sql.window import Window
 from pyspark.sql import functions as F
-from pyspark.sql.functions import from_json, col, count, avg, to_timestamp,first,lit,window,stddev_samp, expr
+from pyspark.sql.functions import from_json, col, count, avg, to_timestamp,first,lit,window,stddev_samp, expr,min , max, sum
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType,LongType, DecimalType
 
 weather_schema = StructType([
@@ -15,12 +15,14 @@ weather_schema = StructType([
 
 station_information_schema = StructType([
     StructField("timestamp", TimestampType()),
+    StructField("last_updated", TimestampType()),
     StructField("station_id", StringType()),
     StructField("station_name", StringType()),
     StructField("capacity", IntegerType()),
     StructField("lat", DecimalType(8,6)),
     StructField("lng", DecimalType(8,6))
 ])
+
 
 station_status_schema = StructType([
     StructField("timestamp", TimestampType()),
@@ -82,9 +84,6 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     status_df = status_df.withColumnRenamed("timestamp", "status_time").withWatermark("status_time", "0 seconds")
     info_df = info_df.withColumnRenamed("timestamp", "info_time")
 
-    #Should this be done in the Kafka producer instead?
-    status_df = status_df.drop_duplicates(["station_id", "status_time"])
-
     queries.append(write_to_console(status_df, "append"))
 
     #As soon as we get new information about the stations, we don't need any potentially outdated info that may come later
@@ -94,8 +93,9 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     info_df = info_df.withWatermark("info_time", "0 seconds")
 
     #Add information about the total capacity of all stations to the info df
-    sum_capacity = info_df.groupBy("info_time").agg(F.sum("capacity").alias("total_capacity"))
+    sum_capacity = info_df.groupBy("info_time").agg(F.sum("capacity").alias("sum_capacity"))
     info_df = info_df.join(sum_capacity, "info_time")
+
 
     #Assuming that the station_information windows aren't overlapping...
     # ...this ensures that each status row matches with ONLY THE MOST RECENT information row
@@ -104,8 +104,44 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         (status_df["status_time"] >= info_df["info_time"]) &
         (status_df["status_time"] < info_df["info_time"] + F.expr("INTERVAL 86400 SECONDS")) #Example ttl for station_information (1 day)
     )
+
+
+
+    station_util = station_joined.withColumn("utilization", (col("capacity") - col("num_docks_available"))/col("capacity"))
+    
+    #sum_capacity=station_joined.groupBy
+    queries.append(write_to_console(station_util, "append"))
+    
+    city_util = station_joined.groupby("info_time", "last_updated").agg(F.sum("num_docks_available").alias("sum_docks"), F.max("sum_capacity").alias("sum_capacity"))
+    query=write_to_collection(city_util,"tester")
+    #queries.append(write_to_console(city_util, "append"))
+    city_util = city_util.withColumn("city_utilization",(col("sum_capacity") - col("sum_docks"))/col("sum_capacity"))
+
+    bike_util=station_util.withColumn("bike_usage",(col("capacity")-col("num_bikes_available"))/col("capacity"))
+
+    weather_cor_bikes=bike_util.join(weather_df,
+                                        (station_util.status_time>=weather_df.timestamp) &
+                                        (station_util.status_time< weather_df.timestamp + F.expr("INTERVAL 600 SECONDS")))
+    
+    weather_cor_docks = weather_cor_bikes.groupBy(col("timestamp")).agg(
+        avg("temp").alias("avg_temp"),
+        avg("clouds").alias("avg_clouds"),
+        avg("wind_speed").alias("avg_wind_speed"),
+        avg("utilization").alias("average_docking_station_utilisation"),
+        min("utilization").alias("max_docking_station_utilisation"),
+        max("utilization").alias("min_docking_station_utilisation"),
+        stddev_samp("utilization").alias("std_dev_docking_station_utilisation")
+    )
+    
+    station_util_hourly = station_util.groupby(window(col("status_time"),"1 hour")).agg(
+        avg("utilization").alias("station_util"),
+        min("utilization").alias("min_station_util"),
+        max("utilization").alias("max_station_util"),
+        stddev_samp("utilization").alias("std_station_util")
+    )
     
     queries.append(write_to_collection(station_joined, "joined"))
+    queries.append(query)
     #queries.append(write_to_console(station_joined, "append"))
     
     for q in queries:
