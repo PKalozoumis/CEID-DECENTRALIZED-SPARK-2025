@@ -6,6 +6,7 @@ import json
 from datetime import datetime
 import argparse
 import sys
+import pymongo
 
 API_KEY = None
 
@@ -15,6 +16,14 @@ with open("api_key.json", "r") as f:
 STATION_INFORMATION_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_information.json"
 STATION_STATUS_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_status.json"
 WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lon=-73.935242&exclude=minutely,hourly,daily&appid={API_KEY}"
+mongo_client = pymongo.MongoClient("mongodb://localhost:27017/")
+
+db=mongo_client["og_tables"]
+weather_mongo=db["weather"]
+info_mongo=db["info"]
+status_mongo=db["status"]
+
+
 
 weather_api_rate = 10 #Seconds
 args = None
@@ -62,7 +71,9 @@ def station_information():
                 "lng": station["lon"]
             }
 
+           
             send_message(new_data, "station_information")
+            #info_mongo.insert_one(new_data)
 
             if args.limit is not None:
 
@@ -123,6 +134,7 @@ def station_status():
                 max_status_time[new_data["station_id"]] = timestamp
 
                 send_message(new_data, "station_status")
+                #status_mongo.insert_one(new_data)
 
     rounds += 1
 
@@ -151,6 +163,7 @@ def weather_info():
         }
 
         send_message(new_data, "weather_info")
+        #weather_mongo.insert_one(new_data)
     else:
         print("Error")
 
@@ -165,6 +178,7 @@ def send_message(data: dict, stream: str):
 
 if __name__ == "__main__":
 
+
     #Arguments (for testing purposes)
     parser = argparse.ArgumentParser(description="Kafka producer for the bike sharing analytics system", allow_abbrev=False)
     parser.add_argument("--test", action=argparse.BooleanOptionalAction, default=False)
@@ -177,6 +191,9 @@ if __name__ == "__main__":
 
     status_ttl = args.status_ttl if args.status_ttl is not None else args.ttl
     info_ttl = args.info_ttl if args.info_ttl is not None else args.ttl
+
+
+
 
     if info_ttl is None:
         info_ttl = 86400 #A day in seconds
@@ -194,6 +211,8 @@ if __name__ == "__main__":
         schedule.every(weather_api_rate).seconds.do(weather_info)
         schedule.every(status_ttl).seconds.do(station_status)
         schedule.every(info_ttl).seconds.do(station_information)
+
+  
         
         try:
             while args.rounds is None or rounds < args.rounds:

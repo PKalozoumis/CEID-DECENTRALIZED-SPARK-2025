@@ -84,7 +84,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     status_df = status_df.withColumnRenamed("timestamp", "status_time").withWatermark("status_time", "0 seconds")
     info_df = info_df.withColumnRenamed("timestamp", "info_time")
 
-    queries.append(write_to_console(status_df, "append"))
+    #queries.append(write_to_console(status_df, "append"))
 
     #As soon as we get new information about the stations, we don't need any potentially outdated info that may come later
     #No tolerance for late data
@@ -95,28 +95,29 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     #Add information about the total capacity of all stations to the info df
     sum_capacity = info_df.groupBy("info_time").agg(F.sum("capacity").alias("sum_capacity"))
     info_df = info_df.join(sum_capacity, "info_time")
-
+    #queries.append(write_to_console(info_df, "append"))
 
     #Assuming that the station_information windows aren't overlapping...
     # ...this ensures that each status row matches with ONLY THE MOST RECENT information row
-    station_joined = status_df.join(info_df,
+    station_joined = status_df.join(info_df, #first_check
         (status_df["station_id"] == info_df["station_id"]) &
         (status_df["status_time"] >= info_df["info_time"]) &
         (status_df["status_time"] < info_df["info_time"] + F.expr("INTERVAL 86400 SECONDS")) #Example ttl for station_information (1 day)
     )
 
 
-
-    station_util = station_joined.withColumn("utilization", (col("capacity") - col("num_docks_available"))/col("capacity"))
+    station_util = station_joined.withColumn("utilization", (col("capacity") - col("num_docks_available"))/col("capacity")) #first_check
+    queries.append(write_to_collection(station_util, "util_tester"))
     
     #sum_capacity=station_joined.groupBy
-    queries.append(write_to_console(station_util, "append"))
+    #queries.append(write_to_console(station_util, "append"))
     
-    city_util = station_joined.groupby("info_time", "last_updated").agg(F.sum("num_docks_available").alias("sum_docks"), F.max("sum_capacity").alias("sum_capacity"))
+    city_util = station_joined.groupby("info_time").agg(sum("num_docks_available").alias("sum_docks"), max("sum_capacity").alias("sum_capacity"))
     query=write_to_collection(city_util,"tester")
     #queries.append(write_to_console(city_util, "append"))
+    
     city_util = city_util.withColumn("city_utilization",(col("sum_capacity") - col("sum_docks"))/col("sum_capacity"))
-
+    #query2=write_to_collection(city_util,"tester2")
     bike_util=station_util.withColumn("bike_usage",(col("capacity")-col("num_bikes_available"))/col("capacity"))
 
     weather_cor_bikes=bike_util.join(weather_df,
@@ -133,15 +134,17 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         stddev_samp("utilization").alias("std_dev_docking_station_utilisation")
     )
     
-    station_util_hourly = station_util.groupby(window(col("status_time"),"1 hour")).agg(
+    station_util_hourly = station_util.groupby(window(col("status_time"),"2 minutes")).agg(
         avg("utilization").alias("station_util"),
         min("utilization").alias("min_station_util"),
         max("utilization").alias("max_station_util"),
         stddev_samp("utilization").alias("std_station_util")
     )
-    
-    queries.append(write_to_collection(station_joined, "joined"))
+    queries.append(write_to_console(station_util_hourly , "append"))
+    #queries.append(write_to_collection(station_joined, "joined"))
+    queries.append(write_to_collection(station_util_hourly,"aggs"))
     queries.append(query)
+    #queries.append(query2)
     #queries.append(write_to_console(station_joined, "append"))
     
     for q in queries:
