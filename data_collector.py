@@ -61,6 +61,7 @@ finished = {"status": False, "info": False, "weather": False}
 rounds = 0
 test_stations = []
 
+#Helper
 #-------------------------------------------------------
 
 current_timestamp = int(datetime.now().timestamp())
@@ -68,6 +69,12 @@ current_timestamp = int(datetime.now().timestamp())
 info_running = False
 status_running = False
 weather_running = False
+
+sent_count = {
+    "info": 0,
+    "status": 0,
+    "weather": 0
+}
 
 #==========================================================================================================
 
@@ -81,6 +88,8 @@ def station_information():
 
     if finished["info"]:
         return
+    
+    sent_count["info"] += 1
     
     global info_running
     info_running = True
@@ -153,6 +162,8 @@ def station_status():
     if finished["status"]:
         return
     
+    sent_count["status"] += 1
+    
     global status_running
     status_running = True
     
@@ -175,7 +186,7 @@ def station_status():
         info = requests.get(STATION_STATUS_URL)
 
         if info.ok:
-            info_msg("station_status", "Refreshing...")
+            info_msg("station_status", "Refreshing..." + 20*' ')
             data = info.json()
 
     if data is not None:
@@ -223,6 +234,8 @@ def weather_info():
 
     if finished["weather"]:
         return
+    
+    sent_count["weather"] += 1
     
     global weather_running
     weather_running = True
@@ -308,7 +321,7 @@ def display_running_time(start_time):
         hours = (seconds % (24 * 3600)) // 3600
         minutes = (seconds % 3600) // 60
         seconds = seconds % 60
-        return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}"
+        return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d} (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
     
     elapsed_time = time.time() - start_time
     formatted_time = format_time(elapsed_time)
@@ -375,7 +388,7 @@ if __name__ == "__main__":
         info_ttl = DEFAULT_INFO_TTL
 
     if weather_api_rate is None:
-        weather_api_rate = DEFAULT_WEATHER_TTL #A day in seconds
+        weather_api_rate = DEFAULT_WEATHER_TTL
 
     print(f"Set TTL values:\n\tstatus_ttl = {status_ttl}\n\tinfo_ttl={info_ttl}\n\tweather_api_rate={weather_api_rate}\n")
 
@@ -393,14 +406,13 @@ if __name__ == "__main__":
 
     #Scheduling
     #------------------------------------------------------------------------------------
-
     weather_info()
     station_information()
     station_status()
 
-    scheduler.add_job(weather_info, "interval", seconds=weather_api_rate, misfire_grace_time=20)
-    scheduler.add_job(station_information, "interval", seconds=info_ttl, misfire_grace_time=20)
-    scheduler.add_job(station_status, "interval", seconds=status_ttl, misfire_grace_time=20)
+    scheduler.add_job(weather_info, "interval", seconds=weather_api_rate)
+    scheduler.add_job(station_information, "interval", seconds=info_ttl)
+    scheduler.add_job(station_status, "interval", seconds=status_ttl)
     scheduler.start()
 
     #schedule.every(weather_api_rate).seconds.do(weather_info)
@@ -422,7 +434,9 @@ if __name__ == "__main__":
 
             time.sleep(1)
     except KeyboardInterrupt:
-        print("Stopping...")
+        print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
+        display_running_time(start_time)
+        print()
         
     finally:
         scheduler.shutdown()
