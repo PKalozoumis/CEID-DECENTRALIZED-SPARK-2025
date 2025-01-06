@@ -9,9 +9,14 @@ import sys
 import pymongo
 import os
 from colorama import Fore, Style
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.executors.pool import ThreadPoolExecutor
+import threading
+import pytz
 
 args = None
 producer = KafkaProducer(bootstrap_servers=["localhost:9092"])
+scheduler = BackgroundScheduler()
 
 #APIs
 #-------------------------------------------------------
@@ -41,7 +46,7 @@ info_ttl = None
 status_ttl = None
 
 DEFAULT_INFO_TTL = 86400
-DEFAULT_WEATHER_TTL = 10
+DEFAULT_WEATHER_TTL = 600
 
 #For reading test data from a file
 #-------------------------------------------------------
@@ -56,17 +61,29 @@ finished = {"status": False, "info": False, "weather": False}
 rounds = 0
 test_stations = []
 
+#-------------------------------------------------------
+
+current_timestamp = int(datetime.now().timestamp())
+
+info_running = False
+status_running = False
+weather_running = False
+
 #==========================================================================================================
 
 def info_msg(title: str, txt: str):
     print(f"{Fore.YELLOW}> {title}:{Style.RESET_ALL} {txt}")
 
-def station_information():
+#==========================================================================================================
 
+def station_information():
     #Maybe TODO: Filter out virtual stations (is_virtual_station = True)
 
     if finished["info"]:
         return
+    
+    global info_running
+    info_running = True
 
     data = None
     global stop_test_execution
@@ -96,7 +113,8 @@ def station_information():
                 break
 
             new_data = {
-                "timestamp": data["last_updated"] + args.offset,
+                #"timestamp": data["last_updated"] + args.offset,
+                "timestamp": current_timestamp + args.offset,
                 "station_id": station["station_id"],
                 "station_name": station["name"],
                 "capacity": station["capacity"],
@@ -126,6 +144,7 @@ def station_information():
             stop_test_execution = True
 
     print()
+    info_running = False
 
 #==========================================================================================================
 
@@ -133,6 +152,9 @@ def station_status():
 
     if finished["status"]:
         return
+    
+    global status_running
+    status_running = True
     
     global status_ttl
     global rounds
@@ -169,7 +191,8 @@ def station_status():
                     temp_station_count += 1
 
             new_data = {
-                "timestamp": data["last_updated"] + args.offset,
+                #"timestamp": data["last_updated"] + args.offset,
+                "timestamp": current_timestamp + args.offset,
                 "station_id": station["station_id"],
                 "num_bikes_available": station.get("num_bikes_available", 0),
                 "num_docks_available": station.get("num_docks_available", 0)
@@ -192,6 +215,7 @@ def station_status():
 
     rounds += 1
     print()
+    status_running = False
 
 #==========================================================================================================
 
@@ -199,6 +223,9 @@ def weather_info():
 
     if finished["weather"]:
         return
+    
+    global weather_running
+    weather_running = True
 
     data = None
     global stop_test_execution
@@ -219,7 +246,8 @@ def weather_info():
     if data is not None:
         new_data = {
             #"time": datetime.fromtimestamp(req_data["current"]["dt"]).strftime("%Y-%m-%d %H:%M:%S"),
-            "timestamp": data["current"]["dt"] + args.offset,
+            #"timestamp": data["current"]["dt"] + args.offset,
+            "timestamp": current_timestamp + args.offset,
             "temp": data["current"]["temp"],
             "clouds": data["current"]["clouds"],
             "wind_speed": data["current"]["wind_speed"],
@@ -240,13 +268,52 @@ def weather_info():
             stop_test_execution = True
 
     print()
+    weather_running = False
 
 #==========================================================================================================
 
 def send_message(data: dict, stream: str):
-    print(f"To {stream}: {data}")
+
+    if not args.no_print:
+        print(f"To {stream}: {data}")
     producer.send(stream,json.dumps(data).encode("utf-8"))
     producer.flush()
+
+#==========================================================================================================
+
+def update_current_timestamp():
+    global current_timestamp
+
+    jobs = scheduler.get_jobs()
+
+    # Check if any job is about to run within 1 second
+    for job in jobs:
+        next_run_time = job.next_run_time
+        if next_run_time:
+            current_time = datetime.now(next_run_time.tzinfo)
+            time_diff = next_run_time - current_time
+            if time_diff.total_seconds() <= 1 or status_running or info_running or weather_running:
+                continue
+            else:
+                current_timestamp = int(current_time.timestamp())
+
+
+
+#==========================================================================================================
+
+def display_running_time(start_time):
+
+    def format_time(seconds):
+        days = seconds // (24 * 3600)
+        hours = (seconds % (24 * 3600)) // 3600
+        minutes = (seconds % 3600) // 60
+        seconds = seconds % 60
+        return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}"
+    
+    elapsed_time = time.time() - start_time
+    formatted_time = format_time(elapsed_time)
+
+    print(f"{formatted_time}", end="\r", flush=True)
 
 #==========================================================================================================
 
@@ -258,7 +325,8 @@ if __name__ == "__main__":
     parser.add_argument("--test", action="store_true", default=False, help="Use a test dataset from JSON files")
     parser.add_argument("--status-only", action="store_true", default=False, help="Only call the status API")
     parser.add_argument("--info-only", action="store_true", default=False, help="Only call the info API")
-    parser.add_argument("--weather-only", action="store_true", default=False, help="Only call the weather API")
+    parser.add_argument("--weather-only", action="store_true", default=False, help="Do not print sent messages")
+    parser.add_argument("--no-print", action="store_true", default=False, help="Only call the status API")
     parser.add_argument("dir", nargs="?", type=str, action="store", default="test", help="Path to test dataset (directory of JSON files)")
     parser.add_argument("-t", type=int, action="store", default=None, help="General API rate for all three APIs")
     parser.add_argument("-it", type=int, action="store", default=None, help="Station Information API rate")
@@ -298,18 +366,18 @@ if __name__ == "__main__":
             status_ttl = ttl_json["status"]
             info_ttl = ttl_json["info"]
             weather_api_rate = ttl_json["weather"]
-
-            print(f"Set TTL values:\n\tstatus_ttl = {status_ttl}\n\tinfo_ttl={info_ttl}\n\tweather_api_rate={weather_api_rate}\n")
     else:
         status_ttl = args.st if args.st is not None else args.t
         info_ttl = args.it if args.it is not None else args.t
-        weather_ttl = args.wt if args.wt is not None else args.t
+        weather_api_rate = args.wt if args.wt is not None else args.t
 
     if info_ttl is None:
         info_ttl = DEFAULT_INFO_TTL
 
     if weather_api_rate is None:
         weather_api_rate = DEFAULT_WEATHER_TTL #A day in seconds
+
+    print(f"Set TTL values:\n\tstatus_ttl = {status_ttl}\n\tinfo_ttl={info_ttl}\n\tweather_api_rate={weather_api_rate}\n")
 
     #Call only one API
     #------------------------------------------------------------------------------------
@@ -325,13 +393,22 @@ if __name__ == "__main__":
 
     #Scheduling
     #------------------------------------------------------------------------------------
+
     weather_info()
     station_information()
     station_status()
 
-    schedule.every(weather_api_rate).seconds.do(weather_info)
-    schedule.every(status_ttl).seconds.do(station_status)
-    schedule.every(info_ttl).seconds.do(station_information)
+    scheduler.add_job(weather_info, "interval", seconds=weather_api_rate, misfire_grace_time=20)
+    scheduler.add_job(station_information, "interval", seconds=info_ttl, misfire_grace_time=20)
+    scheduler.add_job(station_status, "interval", seconds=status_ttl, misfire_grace_time=20)
+    scheduler.start()
+
+    #schedule.every(weather_api_rate).seconds.do(weather_info)
+    #schedule.every(info_ttl).seconds.do(station_information)
+    #schedule.every(status_ttl).seconds.do(station_status)
+
+    t = 0
+    start_time = time.time()
     
     try:
         while True:
@@ -340,11 +417,14 @@ if __name__ == "__main__":
             elif args.rounds is not None and rounds >= args.rounds:
                 break
 
-            schedule.run_pending()
+            display_running_time(start_time)
+            update_current_timestamp()
+
             time.sleep(1)
-    except:
+    except KeyboardInterrupt:
         print("Stopping...")
         
     finally:
+        scheduler.shutdown()
         producer.flush()
         producer.close()
