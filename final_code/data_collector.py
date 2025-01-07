@@ -9,10 +9,19 @@ import os
 from colorama import Fore, Style
 from apscheduler.schedulers.background import BackgroundScheduler
 from threading import Lock
+import logging
 
 args = None
 producer = KafkaProducer(bootstrap_servers=["localhost:9092"])
 scheduler = BackgroundScheduler()
+
+logger = logging.getLogger("bike_sharing_log")
+handler = logging.FileHandler("bike_sharing.log")
+formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)
+logger.propagate = False
 
 #APIs
 #-------------------------------------------------------
@@ -32,9 +41,9 @@ weather_api_rate = None
 info_ttl = None
 status_ttl = None
 
-DEFAULT_INFO_TTL = 3600
-DEFAULT_WEATHER_TTL = 600
-UPDATE_RATE = 86400
+DEFAULT_INFO_TTL = 7200 #2 hours
+DEFAULT_WEATHER_TTL = 1200 #20 minutes
+UPDATE_RATE = 86400 #1 day
 
 #For reading test data from a file
 #-------------------------------------------------------
@@ -82,9 +91,92 @@ def info_msg(title: str, txt: str):
 
 #==========================================================================================================
 
+def shutdown():
+    print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
+    logger.info(f"Shutting down with total time: {format_time(time.time() - start_time)}")
+    logger.info(f"Final statistics: (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})")
+    display_running_time(start_time)
+    print()
+
+    shutdown_message={
+        "message": "shutdown"
+    }
+
+    send_message(shutdown_message,"shutdown")
+
+    scheduler.shutdown()
+    producer.flush()
+    producer.close()
+
+    logger.info("\n")
+
+    sys.exit()
+
+#==========================================================================================================
+
+def request_api(api: str):
+
+    data = None
+    retries = 5
+    
+    try:
+        for i in range(retries + 1):
+            try:
+                logger.info(f"Requesting API: {api}")
+
+                if api == "info":
+                    data = requests.get(STATION_INFORMATION_URL, timeout=10)
+                elif api == "status":
+                    data = requests.get(STATION_STATUS_URL, timeout=10)
+                elif api == "weather":
+                    data = requests.get(WEATHER_URL, timeout=10)
+
+                #Resume paused tasks
+                for job in scheduler.get_jobs():
+                    if job.paused:
+                        scheduler.resume_job(job.id)
+
+                break
+
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+
+                #Pause all tasks
+                for job in scheduler.get_jobs():
+                    scheduler.pause_job(job.id)
+
+                if i < retries:
+                    msg = f"{'Connection' if isinstance(e, requests.exceptions.ConnectionError) else 'Timeout'} error. Retrying in 10 seconds..."
+                    print(msg)
+                    logger.error(msg)
+                else:
+                    msg = "Reached the maximum amount of retries..."
+                    print(msg)
+                    logger.error(msg)
+                    shutdown()
+                
+                time.sleep(10)
+
+        if data is None:
+            raise requests.exceptions.RequestException
+
+        data.raise_for_status()
+    except requests.exceptions.HTTPError:
+        print("HTTP error occurred")
+        logger.error(f"HTTP error occurred")
+        shutdown()
+    except requests.exceptions.RequestException:
+        print("Unknown error occurred")
+        logger.error(f"Unknown error occurred")
+        shutdown()
+    finally:
+        return data
+
+#==========================================================================================================
+
 #Periodically updates station_information data
 #This data is static and is stored in a file, from which the station_information task pulls it
 def update_info():
+    logger.info(f"Updating info dataset")
 
     global info_data
 
@@ -104,17 +196,18 @@ def update_info():
         test_index["info"] += 1
 
     else: #Get data from the API
-        info = requests.get(STATION_INFORMATION_URL)
+        info = request_api("info")
 
-        if info.ok:
-            #Make sure data isn't currently being read when I write it
-            with info_data_lock:
-                info_data = info.json()
+        #Make sure data isn't currently being read when I write it
+        with info_data_lock:
+            info_data = info.json()
 
 #==========================================================================================================
 
 def station_information():
     #Maybe TODO: Filter out virtual stations (is_virtual_station = True)
+
+    logger.info(f"Called station_information")
 
     global info_running
     global stop_test_execution
@@ -166,10 +259,12 @@ def station_information():
 
         finished["info"] = True
         info_msg("station_information", "Reached the end of test data")
+        logger.info(f"Reached the end of test data for station_information")
 
         #Terminate execution if no other task is going to run soon
         if ((status_ttl > 2*info_ttl) or (finished["status"])) and ((weather_api_rate > 2*info_ttl) or (finished["weather"])):
             info_msg("station_information", "Terminated test execution")
+            logger.info(f"Terminated test execution from station_information")
             stop_test_execution = True
 
     print()
@@ -178,6 +273,8 @@ def station_information():
 #==========================================================================================================
 
 def station_status():
+
+    logger.info(f"Called station_status")
 
     global status_ttl
     global rounds
@@ -205,11 +302,9 @@ def station_status():
         test_index["status"] += 1
 
     else: #Get data from the API
-        info = requests.get(STATION_STATUS_URL)
-
-        if info.ok:
-            info_msg("station_status", "Refreshing..." + 20*' ')
-            data = info.json()
+        info = request_api("status")
+        info_msg("station_status", "Refreshing..." + 20*' ')
+        data = info.json()
 
     if data is not None:
         if not args.test and args.st is None and args.t is None:
@@ -242,10 +337,12 @@ def station_status():
 
         finished["status"] = True
         info_msg("station_status", "Reached the end of test data")
+        logger.info(f"Reached the end of test data for station_status")
 
         #Terminate execution if no other task is going to run soon
         if ((info_ttl > 2*status_ttl) or (finished["info"])) and ((weather_api_rate > 2*status_ttl) or (finished["weather"])):
             info_msg("station_status", "Terminated test execution")
+            logger.info(f"Terminated test execution from station_status")
             stop_test_execution = True
 
     rounds += 1
@@ -255,6 +352,8 @@ def station_status():
 #==========================================================================================================
 
 def weather_info():
+
+    logger.info(f"Called weather_info")
 
     global weather_running
     global stop_test_execution
@@ -279,10 +378,8 @@ def weather_info():
         test_index["weather"] += 1
 
     else: #Get data from the API
-        info = requests.get(WEATHER_URL)
-
-        if info.ok:
-            data = info.json()
+        info = request_api("weather")
+        data = info.json()
 
     if data is not None:
         new_data = {
@@ -302,10 +399,12 @@ def weather_info():
 
         finished["weather"] = True
         info_msg("weather_info", "Reached the end of test data")
+        logger.info(f"Reached the end of test data for weather_info")
 
         #Terminate execution if no other task is going to run soon
         if ((info_ttl > 2*weather_api_rate) or (finished["info"])) and ((status_ttl > 2*weather_api_rate) or (finished["status"])):
             info_msg("weather_info", "Terminated test execution")
+            logger.info(f"Terminated test execution from weather_info")
             stop_test_execution = True
 
     print()
@@ -380,6 +479,12 @@ def seconds_to_date(seconds):
     return future_time.strftime("%d/%m/%Y %H:%M:%S")
 
 #==========================================================================================================
+
+def log_and_print(msg):
+    print(msg)
+    logger.info(msg)
+
+#==========================================================================================================
 if __name__ == "__main__":
 
     #TESTING: Arguments
@@ -410,18 +515,21 @@ if __name__ == "__main__":
             test_stations = json.load(f)
 
         print(f"Using stations {test_stations}")
+        logger.info(f"Using test stations from {args.stations}: {test_stations}")
 
     #TESTING: Determine test file
     #------------------------------------------------------------------------------------
 
     if args.test:
+        logger.info("Test mode enabled")
+
         if not os.path.exists("tests"):
             os.makedirs("tests")
 
         test_path = os.path.join("tests", args.dir)
         
         if not os.path.exists(test_path):
-            print(f"Test configuration tests/{args.dir} does not exist")
+            log_and_print(f"Test configuration tests/{args.dir} does not exist")
             sys.exit()
 
     #TESTING: Determining API rates based on the parameters
@@ -448,7 +556,7 @@ if __name__ == "__main__":
     if weather_api_rate is None:
         weather_api_rate = DEFAULT_WEATHER_TTL
 
-    print(f"Set TTL values:\n\tstatus_ttl = {status_ttl}\n\tinfo_ttl={info_ttl}\n\tweather_api_rate={weather_api_rate}\n")
+    log_and_print(f"Set TTL values: (status_ttl={status_ttl}, info_ttl={info_ttl}, weather_api_rate={weather_api_rate})")
 
     #Get the station_information static data
     #------------------------------------------------------------------------------------
@@ -457,19 +565,24 @@ if __name__ == "__main__":
     #TESTING: Call only one API
     #------------------------------------------------------------------------------------
     if args.status_only:
+        logger.info("Calling station_status only")
         station_status()
         sys.exit()
     elif args.info_only:
+        logger.info("Calling station_information only")
         station_information()
         sys.exit()
     elif args.weather_only:
+        logger.info("Calling weather_info only")
         weather_info()
         sys.exit()
 
     #Scheduling
     #------------------------------------------------------------------------------------
     if args.stop is not None:
-        info_msg("INFO", f"Execution will stop in {format_time(args.stop)} ({seconds_to_date(args.stop)})\n")
+        msg = f"Execution will stop in {format_time(args.stop)} ({seconds_to_date(args.stop)})"
+        info_msg("INFO", msg+"\n")
+        logger.info(msg)
 
     weather_info()
     station_information()
@@ -503,10 +616,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     finally:
-        print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
-        display_running_time(start_time)
-        print()
-
-        scheduler.shutdown()
-        producer.flush()
-        producer.close()
+        shutdown()

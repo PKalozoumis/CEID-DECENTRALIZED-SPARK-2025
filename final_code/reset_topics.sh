@@ -3,7 +3,7 @@
 # Kafka configuration
 KAFKA_DIR="/opt/kafka/bin"  # Path to Kafka binaries
 BROKER="localhost:9092"     # Kafka broker address
-TOPICS=("station_information" "station_status" "weather_info")  # Topics to refresh
+TOPICS=("station_information" "station_status" "weather_info" "shutdown")  # Topics to refresh
 PARTITIONS=1                # Number of partitions (adjust as needed)
 REPLICATION_FACTOR=1        # Replication factor (adjust as needed)
 
