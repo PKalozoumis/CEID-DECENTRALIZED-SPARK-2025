@@ -1,0 +1,475 @@
+import requests
+import schedule 
+import time
+from kafka import KafkaProducer
+import json
+from datetime import datetime, timedelta
+import argparse
+import sys
+import pymongo
+import os
+from colorama import Fore, Style
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.executors.pool import ThreadPoolExecutor
+import threading
+import pytz
+
+args = None
+producer = KafkaProducer(bootstrap_servers=["localhost:9092"])
+scheduler = BackgroundScheduler()
+
+#APIs
+#-------------------------------------------------------
+
+API_KEY = None
+
+with open("api_key.json", "r") as f:
+    API_KEY = json.load(f)["key"]
+
+STATION_INFORMATION_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_information.json"
+STATION_STATUS_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_status.json"
+WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lon=-73.935242&exclude=hourly,daily&appid={API_KEY}"
+
+#Amongusrai
+#-------------------------------------------------------
+mongo_client = pymongo.MongoClient("mongodb://localhost:27017/")
+
+db=mongo_client["og_tables"]
+weather_mongo=db["weather"]
+info_mongo=db["info"]
+status_mongo=db["status"]
+
+#Api rates
+#-------------------------------------------------------
+weather_api_rate = None
+info_ttl = None
+status_ttl = None
+
+DEFAULT_INFO_TTL = 86400
+DEFAULT_WEATHER_TTL = 600
+
+#For reading test data from a file
+#-------------------------------------------------------
+test_path = None
+test_data = {"status": None, "info": None, "weather": None}
+test_index = {"status": 0, "info": 0, "weather": 0}
+stop_test_execution = False #Test execution stops when one the APIs tries to read beyond its max index in the file
+finished = {"status": False, "info": False, "weather": False}
+
+#Other tests
+#-------------------------------------------------------
+rounds = 0
+test_stations = []
+
+#Helper
+#-------------------------------------------------------
+
+current_timestamp = int(datetime.now().timestamp())
+start_time = time.time()
+
+info_running = False
+status_running = False
+weather_running = False
+
+sent_count = {
+    "info": 0,
+    "status": 0,
+    "weather": 0
+}
+
+#==========================================================================================================
+
+def info_msg(title: str, txt: str):
+    print(f"{Fore.YELLOW}> {title}:{Style.RESET_ALL} {txt}")
+
+#==========================================================================================================
+
+def station_information():
+    #Maybe TODO: Filter out virtual stations (is_virtual_station = True)
+
+    if finished["info"]:
+        return
+    
+    sent_count["info"] += 1
+    
+    global info_running
+    info_running = True
+
+    data = None
+    global stop_test_execution
+
+    temp_station_count = 0
+
+    if args.test:
+        if test_data["info"] is None:
+            with open(os.path.join(test_path, "station_information.json"), "r") as f:
+                test_data["info"] = json.load(f)
+
+        data = test_data["info"][test_index["info"]]
+        test_index["info"] += 1
+    else:
+        info = requests.get(STATION_INFORMATION_URL)
+
+        if info.ok:
+            data = info.json()
+
+    if data is not None:
+        for station in data["data"]["stations"]:
+
+            if args.stations is not None and station["station_id"] not in test_stations:
+                continue
+
+            if args.limit is not None and temp_station_count == args.limit:
+                break
+
+            new_data = {
+                #"timestamp": data["last_updated"] + args.offset,
+                "timestamp": current_timestamp + args.offset,
+                "station_id": station["station_id"],
+                "station_name": station["name"],
+                "capacity": station["capacity"],
+                "lat": station["lat"],
+                "lng": station["lon"]
+            }
+           
+            send_message(new_data, "station_information")
+            #info_mongo.insert_one(new_data)
+
+            if args.stations is None and args.limit is not None:
+
+                test_stations.append(new_data["station_id"])
+
+                temp_station_count += 1
+
+                if temp_station_count == args.limit:
+                    break
+
+    if test_data["info"] is not None and test_index["info"] >= len(test_data["info"]):
+
+        finished["info"] = True
+        info_msg("station_information", "Reached the end of test data")
+
+        if ((status_ttl > 2*info_ttl) or (finished["status"])) and ((weather_api_rate > 2*info_ttl) or (finished["weather"])):
+            info_msg("station_information", "Terminated test execution")
+            stop_test_execution = True
+
+    print()
+    info_running = False
+
+#==========================================================================================================
+
+def station_status():
+
+    if finished["status"]:
+        return
+    
+    sent_count["status"] += 1
+    
+    global status_running
+    status_running = True
+    
+    global status_ttl
+    global rounds
+    global stop_test_execution
+
+    data = None
+
+    temp_station_count = 0
+
+    if args.test:
+        if test_data["status"] is None:
+            with open(os.path.join(test_path, "station_status.json"), "r") as f:
+                test_data["status"] = json.load(f)
+
+        data = test_data["status"][test_index["status"]]
+        test_index["status"] += 1
+    else:
+        info = requests.get(STATION_STATUS_URL)
+
+        if info.ok:
+            info_msg("station_status", "Refreshing..." + 20*' ')
+            data = info.json()
+
+    if data is not None:
+        if not args.test and args.st is None and args.t is None:
+            status_ttl=min(300, data["ttl"])
+
+        for station in data["data"]["stations"]:
+
+            if args.limit is not None or args.stations is not None:
+                if station["station_id"] not in test_stations:
+                    continue
+                else:
+                    temp_station_count += 1
+
+            new_data = {
+                #"timestamp": data["last_updated"] + args.offset,
+                "timestamp": current_timestamp + args.offset,
+                "station_id": station["station_id"],
+                "num_bikes_available": station.get("num_bikes_available", 0),
+                "num_docks_available": station.get("num_docks_available", 0)
+            }
+
+            send_message(new_data, "station_status")
+                #status_mongo.insert_one(new_data)
+
+            if args.stations is None and temp_station_count == args.limit:
+                break
+
+    if test_data["status"] is not None and test_index["status"] >= len(test_data["status"]):
+
+        finished["status"] = True
+        info_msg("station_status", "Reached the end of test data")
+
+        if ((info_ttl > 2*status_ttl) or (finished["info"])) and ((weather_api_rate > 2*status_ttl) or (finished["weather"])):
+            info_msg("station_status", "Terminated test execution")
+            stop_test_execution = True
+
+    rounds += 1
+    print()
+    status_running = False
+
+#==========================================================================================================
+
+def weather_info():
+
+    if finished["weather"]:
+        return
+    
+    sent_count["weather"] += 1
+    
+    global weather_running
+    weather_running = True
+
+    data = None
+    global stop_test_execution
+
+    if args.test:
+        if test_data["weather"] is None:
+            with open(os.path.join(test_path, "weather_info.json"), "r") as f:
+                test_data["weather"] = json.load(f)
+
+        data = test_data["weather"][test_index["weather"]]
+        test_index["weather"] += 1
+    else:
+        info = requests.get(WEATHER_URL)
+
+        if info.ok:
+            data = info.json()
+
+    if data is not None:
+        new_data = {
+            #"time": datetime.fromtimestamp(req_data["current"]["dt"]).strftime("%Y-%m-%d %H:%M:%S"),
+            #"timestamp": data["current"]["dt"] + args.offset,
+            "timestamp": current_timestamp + args.offset,
+            "temp": data["current"]["temp"],
+            "clouds": data["current"]["clouds"],
+            "wind_speed": data["current"]["wind_speed"],
+            "precipitation": data["minutely"][0]["precipitation"]
+        }
+
+        send_message(new_data, "weather_info")
+        #weather_mongo.insert_one(new_data)
+    else:
+        print("Error")
+
+    if test_data["weather"] is not None and test_index["weather"] >= len(test_data["weather"]):
+
+        finished["weather"] = True
+        info_msg("weather_info", "Reached the end of test data")
+
+        if ((info_ttl > 2*weather_api_rate) or (finished["info"])) and ((status_ttl > 2*weather_api_rate) or (finished["status"])):
+            info_msg("weather_info", "Terminated test execution")
+            stop_test_execution = True
+
+    print()
+    weather_running = False
+
+#==========================================================================================================
+
+def send_message(data: dict, stream: str):
+
+    if not args.no_print:
+        print(f"To {stream}: {data}")
+    producer.send(stream,json.dumps(data).encode("utf-8"))
+    producer.flush()
+
+#==========================================================================================================
+
+def job_running():
+    jobs = scheduler.get_jobs()
+
+    for job in jobs:
+        next_run_time = job.next_run_time
+        if next_run_time:
+            current_time = datetime.now(next_run_time.tzinfo)
+            time_diff = next_run_time - current_time
+            if time_diff.total_seconds() <= 1 or status_running or info_running or weather_running:
+                return True
+            
+    return False
+
+#==========================================================================================================
+
+def update_current_timestamp():
+    global current_timestamp
+
+    jobs = scheduler.get_jobs()
+
+    # Check if any job is about to run within 1 second
+    for job in jobs:
+        next_run_time = job.next_run_time
+        if next_run_time:
+            current_time = datetime.now(next_run_time.tzinfo)
+            time_diff = next_run_time - current_time
+            if time_diff.total_seconds() <= 1 or status_running or info_running or weather_running:
+                continue
+            else:
+                current_timestamp = int(current_time.timestamp())
+
+
+
+#==========================================================================================================
+
+def format_time(seconds):
+    days = seconds // (24 * 3600)
+    hours = (seconds % (24 * 3600)) // 3600
+    minutes = (seconds % 3600) // 60
+    seconds = seconds % 60
+    return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}"
+
+#==========================================================================================================
+
+def display_running_time(start_time):
+    elapsed_time = time.time() - start_time
+    formatted_time = format_time(elapsed_time) + f" (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
+
+    print(f"{formatted_time}", end="\r", flush=True)
+
+#==========================================================================================================
+
+def seconds_to_date(seconds):
+    now = datetime.now()
+    future_time = now + timedelta(seconds=seconds)
+    return future_time.strftime("%d/%m/%Y %H:%M:%S")
+
+#==========================================================================================================
+
+if __name__ == "__main__":
+
+    #Arguments (for testing purposes)
+    #------------------------------------------------------------------------------------
+    parser = argparse.ArgumentParser(description="Kafka producer for the bike sharing analytics system", allow_abbrev=False)
+    parser.add_argument("--test", action="store_true", default=False, help="Use a test dataset from JSON files")
+    parser.add_argument("--status-only", action="store_true", default=False, help="Only call the status API")
+    parser.add_argument("--info-only", action="store_true", default=False, help="Only call the info API")
+    parser.add_argument("--weather-only", action="store_true", default=False, help="Do not print sent messages")
+    parser.add_argument("--no-print", action="store_true", default=False, help="Only call the status API")
+    parser.add_argument("dir", nargs="?", type=str, action="store", default="test", help="Path to test dataset (directory of JSON files)")
+    parser.add_argument("-t", type=int, action="store", default=None, help="General API rate for all three APIs")
+    parser.add_argument("-it", type=int, action="store", default=None, help="Station Information API rate")
+    parser.add_argument("-st", type=int, action="store", default=None, help="Station Status API rate")
+    parser.add_argument("-wt", type=int, action="store", default=None, help="Weather API rate")
+    parser.add_argument("-stop", type=int, action="store", default=None, help="Max seconds to run for")
+    parser.add_argument("-rounds", type=int, action="store", default=None, help="Number of status update rounds before exiting")
+    parser.add_argument("-limit", type=int, action="store", default=None, help="Number of stations to use from the dataset")
+    parser.add_argument("-offset", type=int, action="store", default=0, help="Time offset for each timestamp in seconds")
+    parser.add_argument("-stations", type=str, action="store", default=None, help="Path to a JSON list containing the station IDs to test")
+    args = parser.parse_args()
+
+    if args.stations is not None:
+        with open(args.stations, "r") as f:
+            test_stations = json.load(f)
+
+        print(f"Using stations {test_stations}")
+
+    #Determine test file (TEST MODE ONLY)
+    #------------------------------------------------------------------------------------
+
+    if not os.path.exists("tests"):
+        os.makedirs("tests")
+
+    test_path = os.path.join("tests", args.dir)
+    
+    if not os.path.exists(test_path):
+        print(f"Test configuration tests/{args.dir} does not exist")
+        sys.exit()
+
+    #Determining API rates based on the parameters
+    #------------------------------------------------------------------------------------
+
+    #If in test mode, the API rate is exclusively specified in the file, and will be stored when each file is first opened
+    if args.test:
+        with open(os.path.join(test_path, "ttl.json"), "r") as f:
+            ttl_json = json.load(f)
+            status_ttl = ttl_json["status"]
+            info_ttl = ttl_json["info"]
+            weather_api_rate = ttl_json["weather"]
+    else:
+        status_ttl = args.st if args.st is not None else args.t
+        info_ttl = args.it if args.it is not None else args.t
+        weather_api_rate = args.wt if args.wt is not None else args.t
+
+    if info_ttl is None:
+        info_ttl = DEFAULT_INFO_TTL
+
+    if weather_api_rate is None:
+        weather_api_rate = DEFAULT_WEATHER_TTL
+
+    print(f"Set TTL values:\n\tstatus_ttl = {status_ttl}\n\tinfo_ttl={info_ttl}\n\tweather_api_rate={weather_api_rate}\n")
+
+    #Call only one API
+    #------------------------------------------------------------------------------------
+    if args.status_only:
+        station_status()
+        sys.exit()
+    elif args.info_only:
+        station_information()
+        sys.exit()
+    elif args.weather_only:
+        weather_info()
+        sys.exit()
+
+    #Scheduling
+    #------------------------------------------------------------------------------------
+    if args.stop is not None:
+        info_msg("INFO", f"Execution will stop in {format_time(args.stop)} ({seconds_to_date(args.stop)})\n")
+
+    weather_info()
+    station_information()
+    station_status()
+
+    scheduler.add_job(weather_info, "interval", seconds=weather_api_rate)
+    scheduler.add_job(station_information, "interval", seconds=info_ttl)
+    scheduler.add_job(station_status, "interval", seconds=status_ttl)
+    scheduler.start()
+
+    #schedule.every(weather_api_rate).seconds.do(weather_info)
+    #schedule.every(info_ttl).seconds.do(station_information)
+    #schedule.every(status_ttl).seconds.do(station_status)
+    
+    try:
+        while True:
+            if args.test and stop_test_execution:
+                break
+            elif args.rounds is not None and rounds >= args.rounds:
+                break
+
+            display_running_time(start_time)
+            update_current_timestamp()
+
+            if args.stop is not None and not job_running():
+                if time.time() - start_time >= args.stop:
+                    break
+
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
+        display_running_time(start_time)
+        print()
+
+        scheduler.shutdown()
+        producer.flush()
+        producer.close()

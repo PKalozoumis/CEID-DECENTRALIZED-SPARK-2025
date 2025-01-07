@@ -111,20 +111,20 @@ def kafka_session(spark: SparkSession, topic: str) -> DataFrame:
 
 #=================================================================================================
 
-info_ttl_sec = 480
-weather_window_min = 4
+info_ttl_sec = 240
+weather_window_min = 2
+
+#new utilization = num_docks_avail/capacity first check,
+    #new city_util= Σnum_docks_avail/Σcapacity
+    #new join = join(weather,utilization)
+    #weather_cor= avg(util),weather
+    #-> status 1 lepto
+    #-> weather 15 lepta 
 
 def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFrame) -> None:
 
-    queries: list[StreamingQuery] = []
-
     weather_df = weather_df.withWatermark("timestamp", "1 millisecond")
-
     status_df = status_df.withColumnRenamed("timestamp", "status_time").withWatermark("status_time", "1 millisecond")
-
-    #As soon as we get new information about the stations, we don't need any potentially outdated info that may come later
-    #No tolerance for late data
-    #Watermarking is REQUIRED BY SPARK (!!!!) when performing aggregations and joins
     info_df = info_df.withColumnRenamed("timestamp", "info_time").withWatermark("info_time", "1 millisecond")
 
     #Assuming that the station_information windows aren't overlapping...
@@ -136,43 +136,35 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         (status_df["status_time"] < info_df["info_time"] + F.expr(f"INTERVAL {info_ttl_sec} SECONDS")) #Example ttl for station_information (1 day)
     )
 
-    queries.append(write_to_collection(station_joined, "joined"))
-    #queries.append(write_to_console(station_joined, "append"))
-
-    #new utilization = num_docks_avail/capacity first check,
-    #new city_util= Σnum_docks_avail/Σcapacity
-    #new join = join(weather,utilization)
-    #weather_cor= avg(util),weather
-    #-> status 1 lepto
-    #-> weather 15 lepta 
+    write_to_collection(station_joined, "joined")
 
     util = station_joined.withColumn("utilization", (col("num_docks_available"))/col("capacity"))
 
-    util_windowed= util.groupBy(window("status_time", f"{weather_window_min} minutes")).agg(F.avg("utilization"), F.count("*").alias("num_status_samples"))
-    weather_windowed = weather_df.groupBy(F.window("timestamp", f"{weather_window_min} minutes")).agg(F.avg("temp"), F.avg("clouds"), F.avg("wind_speed"), F.count("*").alias("num_weather_samples"))
-    weather_corr = util_windowed.join(weather_windowed,"window").withColumn("start", F.col("window.start")).withColumn("end", F.col("window.end"))
+    util_windowed= util.groupBy(window("status_time", f"{weather_window_min} minutes"), status_df["station_id"]).agg(
+        F.count("*").alias("num_status_samples"),
+        F.avg("utilization").alias("avg_util"),
+        F.avg("precipitation").alias("precipitation"),
+        F.max("utilization").alias("max_util"),
+        F.min("utilization").alias("min_util")
+    )
+
+    weather_windowed = weather_df.groupBy(F.window("timestamp", f"{weather_window_min} minutes")).agg(
+        F.count("*").alias("num_weather_samples"),
+        F.avg("temperature").alias("temperature"),
+        F.avg("wind_speed").alias("wind_speed"),
+        F.avg("cloudiness").alias("cloudiness")
+    )
+
+    weather_corr = util_windowed.join(weather_windowed,"window").groupBy("window").agg(
+        F.avg("avg_util").alias("avg_util"),
+        F.min("min_util").alias("min_util"),
+        F.max("max_util").alias("max_util"),
+        F.stddev("avg_util").alias("stddev_util")
+    )
     
-    queries.append(write_to_collection(weather_corr, "weather_corr"))
-    #queries.append(write_to_console(weather_corr, "append"))
-
-    '''
-    weather_corr = util_windowed.join(weather_df, 
-        (weather_df["timestamp"] >= util_windowed["window.start"]) & 
-        (weather_df["timestamp"] < util_windowed["window.end"]))
-    '''
-    
-    #queries.append(write_to_console(weather_corr, "append"))
-
-    #weather_corr = util_windowed.join(weather_windowed, "window")
-
-    #queries.append(query)
+    write_to_collection(weather_corr, "weather_corr")
 
     spark.streams.awaitAnyTermination()
-
-    '''
-    for q in queries:
-        q.awaitTermination()
-    '''
         
     
 #==========================================================================================================
