@@ -414,14 +414,15 @@ if __name__ == "__main__":
     #TESTING: Determine test file
     #------------------------------------------------------------------------------------
 
-    if not os.path.exists("tests"):
-        os.makedirs("tests")
+    if args.test:
+        if not os.path.exists("tests"):
+            os.makedirs("tests")
 
-    test_path = os.path.join("tests", args.dir)
-    
-    if not os.path.exists(test_path):
-        print(f"Test configuration tests/{args.dir} does not exist")
-        sys.exit()
+        test_path = os.path.join("tests", args.dir)
+        
+        if not os.path.exists(test_path):
+            print(f"Test configuration tests/{args.dir} does not exist")
+            sys.exit()
 
     #TESTING: Determining API rates based on the parameters
     #------------------------------------------------------------------------------------
