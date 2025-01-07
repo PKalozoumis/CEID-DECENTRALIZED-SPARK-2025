@@ -3,7 +3,7 @@ import schedule
 import time
 from kafka import KafkaProducer
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 import argparse
 import sys
 import pymongo
@@ -65,6 +65,7 @@ test_stations = []
 #-------------------------------------------------------
 
 current_timestamp = int(datetime.now().timestamp())
+start_time = time.time()
 
 info_running = False
 status_running = False
@@ -294,6 +295,21 @@ def send_message(data: dict, stream: str):
 
 #==========================================================================================================
 
+def job_running():
+    jobs = scheduler.get_jobs()
+
+    for job in jobs:
+        next_run_time = job.next_run_time
+        if next_run_time:
+            current_time = datetime.now(next_run_time.tzinfo)
+            time_diff = next_run_time - current_time
+            if time_diff.total_seconds() <= 1 or status_running or info_running or weather_running:
+                return True
+            
+    return False
+
+#==========================================================================================================
+
 def update_current_timestamp():
     global current_timestamp
 
@@ -314,19 +330,27 @@ def update_current_timestamp():
 
 #==========================================================================================================
 
-def display_running_time(start_time):
+def format_time(seconds):
+    days = seconds // (24 * 3600)
+    hours = (seconds % (24 * 3600)) // 3600
+    minutes = (seconds % 3600) // 60
+    seconds = seconds % 60
+    return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}"
 
-    def format_time(seconds):
-        days = seconds // (24 * 3600)
-        hours = (seconds % (24 * 3600)) // 3600
-        minutes = (seconds % 3600) // 60
-        seconds = seconds % 60
-        return f"{int(days)}d {int(hours):02d}:{int(minutes):02d}:{int(seconds):02d} (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
-    
+#==========================================================================================================
+
+def display_running_time(start_time):
     elapsed_time = time.time() - start_time
-    formatted_time = format_time(elapsed_time)
+    formatted_time = format_time(elapsed_time) + f" (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
 
     print(f"{formatted_time}", end="\r", flush=True)
+
+#==========================================================================================================
+
+def seconds_to_date(seconds):
+    now = datetime.now()
+    future_time = now + timedelta(seconds=seconds)
+    return future_time.strftime("%d/%m/%Y %H:%M:%S")
 
 #==========================================================================================================
 
@@ -345,6 +369,7 @@ if __name__ == "__main__":
     parser.add_argument("-it", type=int, action="store", default=None, help="Station Information API rate")
     parser.add_argument("-st", type=int, action="store", default=None, help="Station Status API rate")
     parser.add_argument("-wt", type=int, action="store", default=None, help="Weather API rate")
+    parser.add_argument("-stop", type=int, action="store", default=None, help="Max seconds to run for")
     parser.add_argument("-rounds", type=int, action="store", default=None, help="Number of status update rounds before exiting")
     parser.add_argument("-limit", type=int, action="store", default=None, help="Number of stations to use from the dataset")
     parser.add_argument("-offset", type=int, action="store", default=0, help="Time offset for each timestamp in seconds")
@@ -406,6 +431,9 @@ if __name__ == "__main__":
 
     #Scheduling
     #------------------------------------------------------------------------------------
+    if args.stop is not None:
+        info_msg("INFO", f"Execution will stop in {format_time(args.stop)} ({seconds_to_date(args.stop)})\n")
+
     weather_info()
     station_information()
     station_status()
@@ -418,9 +446,6 @@ if __name__ == "__main__":
     #schedule.every(weather_api_rate).seconds.do(weather_info)
     #schedule.every(info_ttl).seconds.do(station_information)
     #schedule.every(status_ttl).seconds.do(station_status)
-
-    t = 0
-    start_time = time.time()
     
     try:
         while True:
@@ -432,13 +457,18 @@ if __name__ == "__main__":
             display_running_time(start_time)
             update_current_timestamp()
 
+            if args.stop is not None and not job_running():
+                if time.time() - start_time >= args.stop:
+                    break
+
             time.sleep(1)
     except KeyboardInterrupt:
+        pass
+    finally:
         print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
         display_running_time(start_time)
         print()
-        
-    finally:
+
         scheduler.shutdown()
         producer.flush()
         producer.close()
