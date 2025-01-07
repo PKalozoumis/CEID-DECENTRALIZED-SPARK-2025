@@ -7,12 +7,6 @@ from pyspark.sql.window import Window
 from pyspark.sql import functions as F
 from pyspark.sql.functions import from_json, col, count, avg, to_timestamp,first,lit,window,stddev_samp, expr,min , max, sum
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType,LongType, DecimalType
-import shutil
-import os
-import json
-import time
-import random
-import string
 
 class WatermarkListener(StreamingQueryListener): #We added a watermark listener, in order to see the current watermarks 
     def onQueryProgress(self, event):
@@ -63,7 +57,7 @@ def write_to_collection(df: DataFrame, collection: str, query_name: str = None) 
             .format("mongodb")\
             .mode("append")\
             .option("spark.mongodb.connection.uri", "mongodb://localhost:27017/")\
-            .option("database", "stupid_test")\
+            .option("database", "decentralized_project_2025")\
             .option("collection", collection)\
             .save()
         
@@ -154,7 +148,8 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         F.avg("wind_speed").alias("wind_speed"),
         F.avg("cloudiness").alias("cloudiness"),
         F.avg("precipitation").alias("precipitation")
-    )
+    ).\
+    withColumn("city_name", F.lit("New York")).withColumn("timestamp", "window.start").drop("window")
     
     write_to_collection(weather_corr, "weather_corr")
 

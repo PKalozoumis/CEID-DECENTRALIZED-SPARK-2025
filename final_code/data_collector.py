@@ -19,7 +19,7 @@ scheduler = BackgroundScheduler()
 
 API_KEY = None
 
-with open("api_key.json", "r") as f:
+with open("../api_key.json", "r") as f:
     API_KEY = json.load(f)["key"]
 
 STATION_INFORMATION_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_information.json"
