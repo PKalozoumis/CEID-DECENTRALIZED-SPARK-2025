@@ -1,0 +1,22 @@
+[
+	{
+		"data":{
+			"stations":[
+				{"num_bikes_available":1, "num_docks_available":3, "station_id":"1"},
+				{"num_bikes_available":1, "num_docks_available":4, "station_id":"2"},
+				{"num_bikes_available":1, "num_docks_available":3, "station_id":"3"}
+			]
+		},
+		"last_updated": 22
+	},
+	{
+		"data":{
+			"stations":[
+				{"num_bikes_available":1, "num_docks_available":1, "station_id":"1"},
+				{"num_bikes_available":1, "num_docks_available":1, "station_id":"2"},
+				{"num_bikes_available":1, "num_docks_available":2, "station_id":"3"}
+			]
+		},
+		"last_updated": 86422
+	}
+]
