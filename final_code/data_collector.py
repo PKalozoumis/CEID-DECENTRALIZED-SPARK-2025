@@ -43,7 +43,7 @@ status_ttl = None
 
 DEFAULT_INFO_TTL = 7200 #2 hours
 DEFAULT_WEATHER_TTL = 1200 #20 minutes
-UPDATE_RATE = 86400 #1 day
+UPDATE_RATE = 10800 #3 hours
 
 #For reading test data from a file
 #-------------------------------------------------------
@@ -126,15 +126,19 @@ def request_api(api: str):
 
                 if api == "info":
                     data = requests.get(STATION_INFORMATION_URL, timeout=10)
+                    if i > 0:
+                        scheduler.remove_job("update_info")
+                        scheduler.add_job(update_info, "interval", seconds=UPDATE_RATE, id="update_info")
                 elif api == "status":
                     data = requests.get(STATION_STATUS_URL, timeout=10)
+                    if i > 0:
+                        scheduler.remove_job("station_status")
+                        scheduler.add_job(station_status, "interval", seconds=status_ttl, id="station_status")
                 elif api == "weather":
                     data = requests.get(WEATHER_URL, timeout=10)
-
-                #Resume paused tasks
-                for job in scheduler.get_jobs():
-                    if job.paused:
-                        scheduler.resume_job(job.id)
+                    if i > 0:
+                        scheduler.remove_job("weather_info")
+                        scheduler.add_job(weather_info, "interval", seconds=weather_api_rate, id="weather_info")
 
                 break
 
