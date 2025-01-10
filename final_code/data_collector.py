@@ -22,6 +22,7 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)
 logger.propagate = False
+disconnection_flag = False
 
 #APIs
 #-------------------------------------------------------
@@ -118,6 +119,7 @@ def request_api(api: str):
 
     data = None
     retries = 5
+    global disconnection_flag
     
     try:
         for i in range(retries + 1):
@@ -137,7 +139,7 @@ def request_api(api: str):
                 break
 
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
-
+                disconnection_flag = True
                 #Pause all tasks
                 for job in scheduler.get_jobs():
                     scheduler.pause_job(job.id)
@@ -270,17 +272,15 @@ def station_information():
 
 #==========================================================================================================
 
-last_updated_timestamp = None
-
 def station_status():
 
     logger.info(f"Called station_status")
 
-    global last_updated_timestamp
     global status_ttl
     global rounds
     global stop_test_execution
     global status_running
+    global disconnection_flag
 
     if finished["status"]:
         return
@@ -311,9 +311,7 @@ def station_status():
         if not args.test and args.st is None and args.t is None:
             status_ttl=min(300, data["ttl"])
 
-        if last_updated_timestamp is None or data["last_updated"] != last_updated_timestamp:
-
-            last_updated_timestamp = data["last_updated"]
+        if not disconnection_flag:
 
             for station in data["data"]["stations"]:
 
@@ -337,7 +335,8 @@ def station_status():
                 if args.stations is None and temp_station_count == args.limit:
                     break
         else:
-            logger.info(f"Did not send station_status data for timestamp {last_updated_timestamp}, because it had already been sent")
+            disconnection_flag = False
+            logger.info(f"Cancelled send for station_status")
 
     #TESTING: Stop if we reached the end of our test dataset for station_status
     if test_data["status"] is not None and test_index["status"] >= len(test_data["status"]):
