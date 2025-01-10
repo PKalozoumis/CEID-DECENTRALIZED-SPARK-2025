@@ -146,7 +146,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         (status_df["status_time"] < info_df["info_time"] + F.expr(f"INTERVAL {info_ttl_sec} SECONDS"))
     )
 
-    write_to_collection(station_joined, "joined")
+    write_to_collection(station_joined, "new_joined")
 
     util = station_joined.withColumn("utilization", (col("num_docks_available"))/col("capacity"))
 
@@ -178,7 +178,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     withColumn("city_name", F.lit("New York")).withColumn("timestamp", col("window.start")).drop("window").\
     select("timestamp", "city_name", "temperature", "wind_speed", "precipitation", "cloudiness", "avg_util", "max_util", "min_util", "stddev_util")
     
-    write_to_collection(weather_corr, "weather_corr")
+    write_to_collection(weather_corr, "new_weather_corr")
         
 #=================================================================================================
 spark = spark_session()
