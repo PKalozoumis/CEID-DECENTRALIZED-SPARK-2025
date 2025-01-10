@@ -126,19 +126,13 @@ def request_api(api: str):
 
                 if api == "info":
                     data = requests.get(STATION_INFORMATION_URL, timeout=10)
-                    if i > 0:
-                        scheduler.remove_job("update_info")
-                        scheduler.add_job(update_info, "interval", seconds=UPDATE_RATE, id="update_info")
                 elif api == "status":
                     data = requests.get(STATION_STATUS_URL, timeout=10)
-                    if i > 0:
-                        scheduler.remove_job("station_status")
-                        scheduler.add_job(station_status, "interval", seconds=status_ttl, id="station_status")
                 elif api == "weather":
                     data = requests.get(WEATHER_URL, timeout=10)
-                    if i > 0:
-                        scheduler.remove_job("weather_info")
-                        scheduler.add_job(weather_info, "interval", seconds=weather_api_rate, id="weather_info")
+
+                for job in scheduler.get_jobs():
+                    scheduler.resume_job(job.id)
 
                 break
 
@@ -276,10 +270,13 @@ def station_information():
 
 #==========================================================================================================
 
+last_updated_timestamp = None
+
 def station_status():
 
     logger.info(f"Called station_status")
 
+    global last_updated_timestamp
     global status_ttl
     global rounds
     global stop_test_execution
@@ -314,27 +311,33 @@ def station_status():
         if not args.test and args.st is None and args.t is None:
             status_ttl=min(300, data["ttl"])
 
-        for station in data["data"]["stations"]:
+        if last_updated_timestamp is None or data["last_updated"] != last_updated_timestamp:
 
-            #TESTING: Ignore station if it's not in the set of test stations
-            if args.limit is not None or args.stations is not None:
-                if station["station_id"] not in test_stations:
-                    continue
-                else:
-                    temp_station_count += 1
+            last_updated_timestamp = data["last_updated"]
 
-            new_data = {
-                "timestamp": current_timestamp + args.offset,
-                "station_id": station["station_id"],
-                "num_bikes_available": station.get("num_bikes_available", 0),
-                "num_docks_available": station.get("num_docks_available", 0)
-            }
+            for station in data["data"]["stations"]:
 
-            send_message(new_data, "station_status")
+                #TESTING: Ignore station if it's not in the set of test stations
+                if args.limit is not None or args.stations is not None:
+                    if station["station_id"] not in test_stations:
+                        continue
+                    else:
+                        temp_station_count += 1
 
-            #TESTING: Stop after reading args.limit stations
-            if args.stations is None and temp_station_count == args.limit:
-                break
+                new_data = {
+                    "timestamp": current_timestamp + args.offset,
+                    "station_id": station["station_id"],
+                    "num_bikes_available": station.get("num_bikes_available", 0),
+                    "num_docks_available": station.get("num_docks_available", 0)
+                }
+
+                send_message(new_data, "station_status")
+
+                #TESTING: Stop after reading args.limit stations
+                if args.stations is None and temp_station_count == args.limit:
+                    break
+        else:
+            logger.info(f"Did not send station_status data for timestamp {last_updated_timestamp}, because it had already been sent")
 
     #TESTING: Stop if we reached the end of our test dataset for station_status
     if test_data["status"] is not None and test_index["status"] >= len(test_data["status"]):

@@ -6,7 +6,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.functions import from_json, col, window
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType
 import time
-
+import sys
 
 spark = None
 
@@ -121,11 +121,7 @@ def check_for_shutdown(batch_df,_):
     if not batch_df.isEmpty():
         print("Shutting down spark with message that came from the producer!!!")
         
-        spark.stop()
-
-        while spark.streams.active:
-            print("Waiting for queries to stop...")
-            time.sleep(1)
+        sys.exit()
 
 
 def stop_spark(shutdown_df):
