@@ -1,0 +1,1430 @@
+[
+    {
+        "_id": {
+            "$oid": "677dc035db5f0201e277e90f"
+        },
+        "timestamp": {
+            "$date": "2025-01-07T21:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 272.510009765625,
+        "wind_speed": 11.619999885559082,
+        "precipitation": 0,
+        "cloudiness": 6,
+        "avg_util": 0.43365025073409386,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2845363313108862
+    },
+    {
+        "_id": {
+            "$oid": "677dce42db5f0201e279f46e"
+        },
+        "timestamp": {
+            "$date": "2025-01-07T22:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 272.02333577473814,
+        "wind_speed": 8.5,
+        "precipitation": 0,
+        "cloudiness": 2,
+        "avg_util": 0.43155970067486804,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2779456073134788
+    },
+    {
+        "_id": {
+            "$oid": "677ddc55db5f0201e27bffcd"
+        },
+        "timestamp": {
+            "$date": "2025-01-07T23:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.3233337402344,
+        "wind_speed": 9.49333349863697,
+        "precipitation": 0,
+        "cloudiness": 2,
+        "avg_util": 0.4246803959789497,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27159648815876614
+    },
+    {
+        "_id": {
+            "$oid": "677dea66db5f0201e27e0b2b"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T00:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.80333455403485,
+        "wind_speed": 8.516666730244996,
+        "precipitation": 0,
+        "cloudiness": 2,
+        "avg_util": 0.41659117255128647,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2698032949249223
+    },
+    {
+        "_id": {
+            "$oid": "677df872db5f0201e2801689"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T01:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.5666707356755,
+        "wind_speed": 10.286666552225922,
+        "precipitation": 0,
+        "cloudiness": 60,
+        "avg_util": 0.41170354325216874,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26908853439161534
+    },
+    {
+        "_id": {
+            "$oid": "677e0684db5f0201e28221e9"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T02:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.52667236328125,
+        "wind_speed": 10.973333040873449,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4087746265772954,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26683689609035777
+    },
+    {
+        "_id": {
+            "$oid": "677e1491db5f0201e2842d48"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T03:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.5366617838558,
+        "wind_speed": 9.196667035420687,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4062683713273974,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2671844888868463
+    },
+    {
+        "_id": {
+            "$oid": "677e22a3db5f0201e28638a7"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T04:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.5199991861995,
+        "wind_speed": 10.776666641235352,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4044883001742484,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2670492894334375
+    },
+    {
+        "_id": {
+            "$oid": "677e30b4db5f0201e2884406"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T05:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.3800048828125,
+        "wind_speed": 11.899999936421398,
+        "precipitation": 0,
+        "cloudiness": 54.33333333333163,
+        "avg_util": 0.40414104797872896,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2669247499633904
+    },
+    {
+        "_id": {
+            "$oid": "677e3ec4db5f0201e28a4f65"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T06:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.0366719563785,
+        "wind_speed": 11.030000050862386,
+        "precipitation": 0,
+        "cloudiness": 5.333333333333438,
+        "avg_util": 0.40482119405297595,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26659608001673984
+    },
+    {
+        "_id": {
+            "$oid": "677e4cd1db5f0201e28c5ac3"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T07:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.90334065755036,
+        "wind_speed": 11.273333231608339,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.40590667652324053,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2668092136791609
+    },
+    {
+        "_id": {
+            "$oid": "677e5ae1db5f0201e28e6622"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T08:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.8866678873715,
+        "wind_speed": 11.569999694824219,
+        "precipitation": 0,
+        "cloudiness": 51.66666666666821,
+        "avg_util": 0.40625171261933984,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26666704526703977
+    },
+    {
+        "_id": {
+            "$oid": "677e68f7db5f0201e2907180"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T09:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.77333577473786,
+        "wind_speed": 10.286666552225922,
+        "precipitation": 0,
+        "cloudiness": 38.333333333332945,
+        "avg_util": 0.4072946638525413,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26697536784167986
+    },
+    {
+        "_id": {
+            "$oid": "677e7702db5f0201e2927cdf"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T10:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.4766642252622,
+        "wind_speed": 11.273333231608339,
+        "precipitation": 0,
+        "cloudiness": 26.666666666665844,
+        "avg_util": 0.4091590828057084,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26558057036504557
+    },
+    {
+        "_id": {
+            "$oid": "677e8511db5f0201e294883e"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T11:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.11334228515625,
+        "wind_speed": 12.63333352406783,
+        "precipitation": 0,
+        "cloudiness": 16,
+        "avg_util": 0.41260306565979404,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26187196163766
+    },
+    {
+        "_id": {
+            "$oid": "677e9321db5f0201e296939d"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T12:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.7566630045592,
+        "wind_speed": 10.776666641235352,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4202469827807824,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2594874566246563
+    },
+    {
+        "_id": {
+            "$oid": "677ea130db5f0201e2989efc"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T13:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.97999064127794,
+        "wind_speed": 8.856666882832839,
+        "precipitation": 0,
+        "cloudiness": 13.333333333332922,
+        "avg_util": 0.4318448605207661,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2700732492833804
+    },
+    {
+        "_id": {
+            "$oid": "677eaf42db5f0201e29aaa5e"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T14:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.906667073566,
+        "wind_speed": 10.716666539509875,
+        "precipitation": 0,
+        "cloudiness": 38.333333333332945,
+        "avg_util": 0.435368766614674,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.29136200615228985
+    },
+    {
+        "_id": {
+            "$oid": "677ebd53db5f0201e29cb5bd"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T15:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.5466715494808,
+        "wind_speed": 9.003333409627253,
+        "precipitation": 0,
+        "cloudiness": 29,
+        "avg_util": 0.43944539161293095,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.3626402685309738
+    },
+    {
+        "_id": {
+            "$oid": "677ecb63db5f0201e29ec11c"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T16:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.989990234375,
+        "wind_speed": 10.286666552225922,
+        "precipitation": 0,
+        "cloudiness": 83.33333333333483,
+        "avg_util": 0.44658317188762026,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.6014377179365347
+    },
+    {
+        "_id": {
+            "$oid": "677ed975db5f0201e2a0cc7b"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T17:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.4633382161443,
+        "wind_speed": 12.746666590373096,
+        "precipitation": 0,
+        "cloudiness": 33.33333333333361,
+        "avg_util": 0.44725610655885023,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.6129960257619075
+    },
+    {
+        "_id": {
+            "$oid": "677eec31db5f0201e2a3864d"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T18:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.836669921875,
+        "wind_speed": 12.746666590373096,
+        "precipitation": 0,
+        "cloudiness": 15.666666666666972,
+        "avg_util": 0.446575634032937,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.6116227115900693
+    },
+    {
+        "_id": {
+            "$oid": "677ef595db5f0201e2a4ebef"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T19:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.79999796549623,
+        "wind_speed": 12.256666819254898,
+        "precipitation": 0,
+        "cloudiness": 15.33333333333297,
+        "avg_util": 0.44736185631626996,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.6028993460105946
+    },
+    {
+        "_id": {
+            "$oid": "677f03a0db5f0201e2a6f74f"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T20:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.2100016276057,
+        "wind_speed": 11.489999771118164,
+        "precipitation": 0,
+        "cloudiness": 6.666666666666461,
+        "avg_util": 0.4482740086087164,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.5892679045458192
+    },
+    {
+        "_id": {
+            "$oid": "677f11b3db5f0201e2a902ae"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T21:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.31500244140625,
+        "wind_speed": 11.724999904632568,
+        "precipitation": 0,
+        "cloudiness": 13,
+        "avg_util": 0.44829621276028786,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.5804122795547306
+    },
+    {
+        "_id": {
+            "$oid": "677f1fc5db5f0201e2ab0e0e"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T22:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.5200093587222,
+        "wind_speed": 8.516666730244996,
+        "precipitation": 0,
+        "cloudiness": 2,
+        "avg_util": 0.4462221822876655,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.5809881347564718
+    },
+    {
+        "_id": {
+            "$oid": "677f2dd4db5f0201e2ad196f"
+        },
+        "timestamp": {
+            "$date": "2025-01-08T23:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.78666178385606,
+        "wind_speed": 9.736666679382324,
+        "precipitation": 0,
+        "cloudiness": 2,
+        "avg_util": 0.43895513742841524,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.5629459013497483
+    },
+    {
+        "_id": {
+            "$oid": "677f3bdfdb5f0201e2af24d0"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T00:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.3800048828125,
+        "wind_speed": 12.149999618530273,
+        "precipitation": 0,
+        "cloudiness": 33.33333333333361,
+        "avg_util": 0.4215634931209794,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2718358775694314
+    },
+    {
+        "_id": {
+            "$oid": "677f49f4db5f0201e2b13030"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T01:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.4666748046875,
+        "wind_speed": 10.676666577656853,
+        "precipitation": 0,
+        "cloudiness": 40,
+        "avg_util": 0.41626839691395057,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2723194344446583
+    },
+    {
+        "_id": {
+            "$oid": "677f5806db5f0201e2b33b8f"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T02:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.47333780924674,
+        "wind_speed": 12.256666819254898,
+        "precipitation": 0,
+        "cloudiness": 83.33333333333483,
+        "avg_util": 0.41300562815757913,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2720860126708198
+    },
+    {
+        "_id": {
+            "$oid": "677f6614db5f0201e2b546ee"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T03:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.35333251953125,
+        "wind_speed": 11.213333447773993,
+        "precipitation": 0,
+        "cloudiness": 83.33333333333483,
+        "avg_util": 0.4096805263797242,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2718867867226863
+    },
+    {
+        "_id": {
+            "$oid": "677f7423db5f0201e2b7524e"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T04:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.2333272298157,
+        "wind_speed": 9.83999983469658,
+        "precipitation": 0,
+        "cloudiness": 5.333333333333438,
+        "avg_util": 0.40787226837828594,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.272314681900925
+    },
+    {
+        "_id": {
+            "$oid": "677f8231db5f0201e2b96665"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T05:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 267.9800109863281,
+        "wind_speed": 9.68666680653879,
+        "precipitation": 0,
+        "cloudiness": 21.33333333333375,
+        "avg_util": 0.40630898907486246,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27212053556749866
+    },
+    {
+        "_id": {
+            "$oid": "677f9041db5f0201e2bb71c4"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T06:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.17333984375,
+        "wind_speed": 9.516667048136483,
+        "precipitation": 0,
+        "cloudiness": 20,
+        "avg_util": 0.4060257827263603,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27213893801211736
+    },
+    {
+        "_id": {
+            "$oid": "677f9e55db5f0201e2bd7d22"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T07:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.56333414713737,
+        "wind_speed": 11.759999910990702,
+        "precipitation": 0,
+        "cloudiness": 80,
+        "avg_util": 0.40619592075169975,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27177424428676833
+    },
+    {
+        "_id": {
+            "$oid": "677fac65db5f0201e2bf8884"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T08:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.6300048828125,
+        "wind_speed": 10.286666552225922,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4064509731770509,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2710094340266446
+    },
+    {
+        "_id": {
+            "$oid": "677fba73db5f0201e2c193e3"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T09:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.56999715169076,
+        "wind_speed": 11.660000165303252,
+        "precipitation": 0,
+        "cloudiness": 80,
+        "avg_util": 0.4079169250113211,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2699573156968105
+    },
+    {
+        "_id": {
+            "$oid": "677fc881db5f0201e2c39f42"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T10:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.4366760253906,
+        "wind_speed": 10.776666641235352,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.40965673773096506,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2681726014193182
+    },
+    {
+        "_id": {
+            "$oid": "677fd692db5f0201e2c5aaa2"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T11:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.39666748046875,
+        "wind_speed": 11.759999910990702,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4114007377860765,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26322721322663634
+    },
+    {
+        "_id": {
+            "$oid": "677fe4a4db5f0201e2c7b601"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T12:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.43666585286263,
+        "wind_speed": 12.299999872843769,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.41743713883651384,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.25985817448350956
+    },
+    {
+        "_id": {
+            "$oid": "677ff2b2db5f0201e2c9c15f"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T13:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 268.87333170573106,
+        "wind_speed": 10.973333040873449,
+        "precipitation": 0,
+        "cloudiness": 13.333333333332922,
+        "avg_util": 0.4277853746327118,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2651467328745966
+    },
+    {
+        "_id": {
+            "$oid": "678000c6db5f0201e2cbccbd"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T14:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 269.86000569661286,
+        "wind_speed": 14.16000016530309,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4307202269267852,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2814566229723483
+    },
+    {
+        "_id": {
+            "$oid": "6780552aaa7bae6edd5a6fbb"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T20:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.00999450683594,
+        "wind_speed": 12.350000381469727,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.43372926336257295,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2836762544167512
+    },
+    {
+        "_id": {
+            "$oid": "67806334aa7bae6edd5c7b1d"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T21:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 273.35666910807413,
+        "wind_speed": 13.380000114440918,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4335671322371302,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.278591614673535
+    },
+    {
+        "_id": {
+            "$oid": "67807149aa7bae6edd5e867b"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T22:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 272.2999979654962,
+        "wind_speed": 14.920000076293945,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4332341433416598,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2723735172057758
+    },
+    {
+        "_id": {
+            "$oid": "67807f56aa7bae6edd6091d9"
+        },
+        "timestamp": {
+            "$date": "2025-01-09T23:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.75333658854316,
+        "wind_speed": 13.890000343322754,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.42738970189090025,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27005245505196296
+    },
+    {
+        "_id": {
+            "$oid": "67808d69aa7bae6edd629d38"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T00:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.6133321126287,
+        "wind_speed": 11.829999923706055,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.42174607941217906,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27086311047646
+    },
+    {
+        "_id": {
+            "$oid": "67809b75aa7bae6edd64a896"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T01:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.5499979654963,
+        "wind_speed": 10.800000190734863,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.41739500777540783,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27141969670541183
+    },
+    {
+        "_id": {
+            "$oid": "6780a986aa7bae6edd66b3f4"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T02:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.4333394368474,
+        "wind_speed": 11.829999923706055,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.41369955503798383,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2708878669546961
+    },
+    {
+        "_id": {
+            "$oid": "6780b794aa7bae6edd68bf53"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T03:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.2166646321599,
+        "wind_speed": 10.976666450500488,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4106148461667754,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2709255195851087
+    },
+    {
+        "_id": {
+            "$oid": "6780c5a6aa7bae6edd6acab3"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T04:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.0066731770817,
+        "wind_speed": 8.229999542236328,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.40839965141438594,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27158759202825505
+    },
+    {
+        "_id": {
+            "$oid": "6780d3b6aa7bae6edd6cd612"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T05:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.9266764322933,
+        "wind_speed": 8.75,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4068249331287144,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27200313280361055
+    },
+    {
+        "_id": {
+            "$oid": "6780e1c6aa7bae6edd6ee170"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T06:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.8666585286442,
+        "wind_speed": 11.319999694824219,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4065995098003446,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2723315075497674
+    },
+    {
+        "_id": {
+            "$oid": "6780efd8aa7bae6edd70ecd0"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T07:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.8133239746094,
+        "wind_speed": 8.75,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.40684638674198825,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2720183775493731
+    },
+    {
+        "_id": {
+            "$oid": "6780fde6aa7bae6edd72f82f"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T08:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 270.74000040690265,
+        "wind_speed": 9.260000228881836,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.40641111032507976,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27180040091178403
+    },
+    {
+        "_id": {
+            "$oid": "67817c91b88bc95f3505ac71"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T17:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 276.3999938964844,
+        "wind_speed": 7.199999809265137,
+        "precipitation": 0,
+        "cloudiness": 40,
+        "avg_util": 0.4324457031092505,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.28859535929391283
+    },
+    {
+        "_id": {
+            "$oid": "67818a9db88bc95f3507b7cf"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T18:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 276.82667032877674,
+        "wind_speed": 5.7099998792013915,
+        "precipitation": 0,
+        "cloudiness": 13.333333333332922,
+        "avg_util": 0.4324959395027757,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2858671383680372
+    },
+    {
+        "_id": {
+            "$oid": "678198a9b88bc95f3509ba76"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T19:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 277.48667399088606,
+        "wind_speed": 4.630000114440918,
+        "precipitation": 0,
+        "cloudiness": 75,
+        "avg_util": 0.4353638806617963,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.28252079214839065
+    },
+    {
+        "_id": {
+            "$oid": "6781a6bdb88bc95f350bc5d5"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T20:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 277.3166605631517,
+        "wind_speed": 5.659999847412109,
+        "precipitation": 0,
+        "cloudiness": 25,
+        "avg_util": 0.4367489446016899,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27907698579281587
+    },
+    {
+        "_id": {
+            "$oid": "6781b4c9b88bc95f350dd9ea"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T21:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 276.7100016276049,
+        "wind_speed": 5.659999847412109,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.43545057214623106,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2759033791853188
+    },
+    {
+        "_id": {
+            "$oid": "6781c2dbb88bc95f350fe548"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T22:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.96333821614496,
+        "wind_speed": 5.139999866485596,
+        "precipitation": 0,
+        "cloudiness": 25,
+        "avg_util": 0.43385779784644213,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27186937230264807
+    },
+    {
+        "_id": {
+            "$oid": "6781d0ecb88bc95f3511f0a8"
+        },
+        "timestamp": {
+            "$date": "2025-01-10T23:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.73000081380115,
+        "wind_speed": 5.139999866485596,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.42881735951936206,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2713773220158831
+    },
+    {
+        "_id": {
+            "$oid": "6781defbb88bc95f3513fc07"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T00:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.6499938964844,
+        "wind_speed": 4.119999885559082,
+        "precipitation": 0,
+        "cloudiness": 25,
+        "avg_util": 0.423492013212374,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27184938057644736
+    },
+    {
+        "_id": {
+            "$oid": "6781ed0bb88bc95f35160765"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T01:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.27332560221447,
+        "wind_speed": 3.0899999141693115,
+        "precipitation": 0,
+        "cloudiness": 25,
+        "avg_util": 0.41905981048954155,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2724269602213633
+    },
+    {
+        "_id": {
+            "$oid": "6781fb1cb88bc95f351812c4"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T02:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.1300048828125,
+        "wind_speed": 2.606666644414219,
+        "precipitation": 0,
+        "cloudiness": 33.33333333333361,
+        "avg_util": 0.4151944381323511,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2708412342293292
+    },
+    {
+        "_id": {
+            "$oid": "6782092fb88bc95f351a26dc"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T03:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.9866739908864,
+        "wind_speed": 2.569999933242798,
+        "precipitation": 0,
+        "cloudiness": 75,
+        "avg_util": 0.41270794302109337,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26893292978822303
+    },
+    {
+        "_id": {
+            "$oid": "67821739b88bc95f351c323c"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T04:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.836659749348,
+        "wind_speed": 3.0899999141693115,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.41135832735397254,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2686833398924109
+    },
+    {
+        "_id": {
+            "$oid": "6782254eb88bc95f351e3d9a"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T05:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.71000162760515,
+        "wind_speed": 3.0899999141693115,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.40896903709564714,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2676425315022181
+    },
+    {
+        "_id": {
+            "$oid": "6782335bb88bc95f352048f9"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T06:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.35333251953125,
+        "wind_speed": 3.259999910990495,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4073794331174978,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2685816750133735
+    },
+    {
+        "_id": {
+            "$oid": "6782416cb88bc95f35225457"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T07:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.05999755859375,
+        "wind_speed": 3.0899999141693115,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4053269183564302,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2680761461078128
+    },
+    {
+        "_id": {
+            "$oid": "67824f7bb88bc95f35245fb6"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T08:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 273.72333780924595,
+        "wind_speed": 4.119999885559082,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.40469415437230644,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2677819454818368
+    },
+    {
+        "_id": {
+            "$oid": "67825d8ab88bc95f352673cb"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T09:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 272.4033406575507,
+        "wind_speed": 4.973333358764648,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4037068608065183,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26872778930529134
+    },
+    {
+        "_id": {
+            "$oid": "67826b9db88bc95f35287f2a"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T10:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.4433288574219,
+        "wind_speed": 4.119999885559082,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4039884180043803,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2688564908125523
+    },
+    {
+        "_id": {
+            "$oid": "678279aeb88bc95f352a8a8a"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T11:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.3700052897151,
+        "wind_speed": 2.743333260218362,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4048645691496797,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26778621450314094
+    },
+    {
+        "_id": {
+            "$oid": "678287bab88bc95f352c95e9"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T12:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 271.4800109863281,
+        "wind_speed": 3.4299999078113745,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4065157866186371,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.26652671898792357
+    },
+    {
+        "_id": {
+            "$oid": "6782ce0e1d805a0023a6b5ee"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T17:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.0799865722656,
+        "wind_speed": 4.920000076293945,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4256609155800534,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2757874724710716
+    },
+    {
+        "_id": {
+            "$oid": "6782dc181d805a0023a8c14c"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T18:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.510009765625,
+        "wind_speed": 6.710000038146973,
+        "precipitation": 0,
+        "cloudiness": 83.33333333333483,
+        "avg_util": 0.42603222135021096,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2751173667690088
+    },
+    {
+        "_id": {
+            "$oid": "6782ea2d1d805a0023aaccab"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T19:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.8399963378906,
+        "wind_speed": 5.653333346048857,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4260814567275664,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2768487463166724
+    },
+    {
+        "_id": {
+            "$oid": "6782f8391d805a0023acd80a"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T20:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.23333740234375,
+        "wind_speed": 6.736666520436814,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.42737143673988415,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2777002805520462
+    },
+    {
+        "_id": {
+            "$oid": "678306481d805a0023aeec21"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T21:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 275.0133361816406,
+        "wind_speed": 6.119999885559082,
+        "precipitation": 0,
+        "cloudiness": 100,
+        "avg_util": 0.4266498709758879,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27789283508659446
+    },
+    {
+        "_id": {
+            "$oid": "6783145d1d805a0023b0eec6"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T22:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 274.34666951497286,
+        "wind_speed": 9.153333346049036,
+        "precipitation": 0,
+        "cloudiness": 95.33333333333586,
+        "avg_util": 0.4243641834013978,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2768019264549161
+    },
+    {
+        "_id": {
+            "$oid": "6783226a1d805a0023b2fa25"
+        },
+        "timestamp": {
+            "$date": "2025-01-11T23:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 273.65666707356655,
+        "wind_speed": 8.66333325703941,
+        "precipitation": 0,
+        "cloudiness": 40,
+        "avg_util": 0.4220601276667739,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27517730513681
+    },
+    {
+        "_id": {
+            "$oid": "6783307d1d805a0023b50585"
+        },
+        "timestamp": {
+            "$date": "2025-01-12T00:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 273.26999918619913,
+        "wind_speed": 8.516666730244996,
+        "precipitation": 0,
+        "cloudiness": 0.6666666666666797,
+        "avg_util": 0.4200223556086626,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.2764196507768183
+    },
+    {
+        "_id": {
+            "$oid": "67833e8e1d805a0023b710e7"
+        },
+        "timestamp": {
+            "$date": "2025-01-12T01:00:00.000Z"
+        },
+        "city_name": "New York",
+        "temperature": 272.81334431966013,
+        "wind_speed": 7.679999828338623,
+        "precipitation": 0,
+        "cloudiness": 0,
+        "avg_util": 0.4173008842411805,
+        "max_util": 1,
+        "min_util": 0,
+        "stddev_util": 0.27827497170721205
+    }
+]
