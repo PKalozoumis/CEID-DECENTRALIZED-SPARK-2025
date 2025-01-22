@@ -5,6 +5,10 @@ from pyspark.ml.regression import RandomForestRegressionModel
 from pyspark.ml.feature import VectorAssembler
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType
+import configparser
+
+config = configparser.ConfigParser()
+config.read("config.ini")
 
 schema = StructType([
     StructField("dt", IntegerType(), True),          # Date field
@@ -17,7 +21,7 @@ schema = StructType([
 
 API_KEY = None
 
-with open("../api_key.json", "r") as f:
+with open(config["Files"]["api_key_location"], "r") as f:
     API_KEY = json.load(f)["key"]
 
 WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lon=-73.935242&exclude=daily&appid={API_KEY}"

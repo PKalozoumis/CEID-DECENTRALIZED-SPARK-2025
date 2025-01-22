@@ -5,12 +5,21 @@ from pyspark.sql.streaming import StreamingQueryListener
 from pyspark.sql import functions as F
 from pyspark.sql.functions import from_json, col, window
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType
-import time
+import json
 import sys
+from pymongo import MongoClient
+import configparser
+
+config = configparser.ConfigParser()
+config.read("config.ini")
 
 spark = None
 
+metrics_client = MongoClient(f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")
+metrics_db = metrics_client[config['Database']['db']]
+metrics_colelction = metrics_db[config['Database']['metrics_collection']]
 
+#=====================================================================================
 
 class WatermarkListener(StreamingQueryListener): #We added a watermark listener, in order to see the current watermarks 
     def onQueryProgress(self, event):
@@ -23,6 +32,8 @@ class WatermarkListener(StreamingQueryListener): #We added a watermark listener,
     
     def onQueryTerminated(self, event):
         return super().onQueryTerminated(event)
+    
+#=====================================================================================
 
 #the schemas for the data recieved from the kafka source 
 weather_schema = StructType([ 
@@ -48,6 +59,45 @@ station_status_schema = StructType([
     StructField("num_docks_available", IntegerType())
 ])
 
+#=====================================================================================
+
+class PerformanceListener(StreamingQueryListener):
+    def onQueryStarted(self, event):
+        print(f"Started query: '{event.name}' [{event.id}]")
+
+    def onQueryProgress(self, event):
+        progress = json.loads(event.progress.json)
+
+        metrics_colelction.insert_one({
+            "timestamp": progress["timestamp"],
+            "event": progress["name"],
+            "eventId": progress["id"],
+            "batchId": progress["batchId"],
+            "numInputRows": progress["numInputRows"],
+            "inputRowsPerSecond": progress["inputRowsPerSecond"],
+            "processedRowsPerSecond": progress["timestamp"],
+            "execTimeMs": progress["durationMs"]["addBatch"],
+            "queryPlanTimeMs": progress["durationMs"]["queryPlanning"]
+        })
+        
+        '''
+        print(f"For event '{progress['name']}' [{progress['id']}]:------------------------------------------------------")
+        print(f"Timestamp: {progress['timestamp']}")
+        print(f"Batch ID: {progress['batchId']}")
+        print(f"Input rows: {progress['numInputRows']}")
+        print(f"Input rows per second: {progress['inputRowsPerSecond']}")
+        print(f"Processed rows per second: {progress['processedRowsPerSecond']}")
+        print(f"Time to execute: {progress['durationMs']['addBatch']}")
+        print(f"Time to plan query: {progress['durationMs']['queryPlanning']}")
+        print()
+        '''
+        
+        
+    def onQueryTerminated(self, event):
+        print(f"Terminated query: '{event.name}' [{event.id}]")
+    
+#=====================================================================================
+
 #a simple schema for the shutdown message
 shutdown_schema = StructType().add("message", StringType())
 
@@ -62,8 +112,8 @@ def write_to_collection(df: DataFrame, collection: str, query_name: str = None) 
         batch.write\
             .format("mongodb")\
             .mode("append")\
-            .option("spark.mongodb.connection.uri", "mongodb://localhost:27017/")\
-            .option("database", "decentralized_project_2025")\
+            .option("spark.mongodb.connection.uri", f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")\
+            .option("database", config['Database']['db'])\
             .option("collection", collection)\
             .save()
         
@@ -103,14 +153,14 @@ def kafka_session(spark: SparkSession, topic: str) -> DataFrame:
     elif topic == "station_status": schema = station_status_schema
     elif topic == "station_information": schema = station_information_schema
 
-    streaming_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers","localhost:9092").option("subscribe", topic).load()
+    streaming_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{config['Kafka']['host']}:{config['Kafka']['port']}").option("subscribe", topic).load()
     return streaming_df.select(from_json(col("value").cast("string"), schema).alias("data")).select("data.*")
 
 #=================================================================================================
 
 #subscribe to the special kafka topic for he shutdown
 def read_shutdown_kafka(spark: SparkSession,topic="shutdown"):
-    shutdown_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers","localhost:9092").option("subscribe", topic).load()
+    shutdown_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{config['Kafka']['host']}:{config['Kafka']['port']}").option("subscribe", topic).load()
 
     return shutdown_df.select(from_json(col("value").cast("string"), shutdown_schema).alias("data")).select("data.*").filter(col("message")=="shutdown")
 
@@ -125,7 +175,7 @@ def check_for_shutdown(batch_df,_):
 
 
 def stop_spark(shutdown_df):
-    shutdown_df.writeStream.foreachBatch(check_for_shutdown).start()
+    shutdown_df.writeStream.foreachBatch(check_for_shutdown).queryName("shutdown").start()
 #=================================================================================================
 
 info_ttl_sec = 7200 #2 hours
@@ -146,7 +196,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         (status_df["status_time"] < info_df["info_time"] + F.expr(f"INTERVAL {info_ttl_sec} SECONDS"))
     )
 
-    write_to_collection(station_joined, "new_joined")
+    write_to_collection(station_joined, config['Database']['joined_collection'])
 
     util = station_joined.withColumn("utilization", (col("num_docks_available"))/col("capacity"))
 
@@ -178,13 +228,13 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     withColumn("city_name", F.lit("New York")).withColumn("timestamp", col("window.start")).drop("window").\
     select("timestamp", "city_name", "temperature", "wind_speed", "precipitation", "cloudiness", "avg_util", "max_util", "min_util", "stddev_util")
     
-    write_to_collection(weather_corr, "new_weather_corr")
+    write_to_collection(weather_corr, config['Database']['final_collection'])
         
 #=================================================================================================
 spark = spark_session()
 
 spark.sparkContext.setLogLevel("ERROR")
-spark.streams.addListener(WatermarkListener())
+spark.streams.addListener(PerformanceListener())
 
 weather_df = kafka_session(spark, "weather_info")
 info_df = kafka_session(spark, "station_information")

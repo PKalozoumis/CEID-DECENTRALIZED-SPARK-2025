@@ -3,12 +3,15 @@ from pyspark.ml.evaluation import RegressionEvaluator
 from pyspark.sql import SparkSession, DataFrame
 from pyspark.sql.functions import unix_timestamp, col, date_trunc
 from pyspark.ml.feature import VectorAssembler
+import configparser
 
+config = configparser.ConfigParser()
+config.read("config.ini")
 
 spark = SparkSession.builder.appName("Training")\
-    .config('spark.mongodb.input.uri', 'mongodb://localhost:27017/Bike-Sharing.weather-correlation')\
-    .config('spark.mongodb.collection', 'weather-correlation')\
-    .config('spark.mongodb.database', 'Bike-Sharing')\
+    .config('spark.mongodb.input.uri', f"mongodb://{config['Database']['host']}:{config['Database']['port']}/{config['Database']['db']}.{config['Database']['final_collection']}")\
+    .config('spark.mongodb.collection', config['Database']['final_collection'])\
+    .config('spark.mongodb.database', config['Database']['db'])\
     .getOrCreate()
 
 spark.sparkContext.setLogLevel("ERROR")
@@ -48,7 +51,7 @@ if __name__ == "__main__":
     random_forest_model=random_forest.fit(train_data)
 
     random_forest_model.write().overwrite().save("random_forest_predictor")
-#
+
     predictions = random_forest_model.transform(test_data)
 
     evaluator = RegressionEvaluator(labelCol="util",predictionCol="prediction",metricName="rmse")

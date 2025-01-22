@@ -10,12 +10,16 @@ from colorama import Fore, Style
 from apscheduler.schedulers.background import BackgroundScheduler
 from threading import Lock
 import logging
+import configparser
+
+config = configparser.ConfigParser()
+config.read("config.ini")
 
 args = None
-producer = KafkaProducer(bootstrap_servers=["localhost:9092"])
+producer = KafkaProducer(bootstrap_servers=[f"{config['Kafka']['host']}:{config['Kafka']['port']}"])
 scheduler = BackgroundScheduler()
 
-logger = logging.getLogger("bike_sharing_log")
+logger = logging.getLogger(f"bike_sharing_log")
 handler = logging.FileHandler("bike_sharing.log")
 formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
 handler.setFormatter(formatter)
@@ -29,7 +33,7 @@ disconnection_flag = False
 
 API_KEY = None
 
-with open("../api_key.json", "r") as f:
+with open(config["Files"]["api_key_location"], "r") as f:
     API_KEY = json.load(f)["key"]
 
 STATION_INFORMATION_URL = "https://gbfs.lyft.com/gbfs/2.3/bkn/en/station_information.json"
@@ -99,11 +103,8 @@ def shutdown():
     display_running_time(start_time)
     print()
 
-    shutdown_message={
-        "message": "shutdown"
-    }
-
-    send_message(shutdown_message,"shutdown")
+    #Instruct spark to shutdown
+    send_message({"message": "shutdown"},"shutdown")
 
     scheduler.shutdown()
     producer.flush()
@@ -118,7 +119,7 @@ def shutdown():
 def request_api(api: str):
 
     data = None
-    retries = 5
+    retries = 50 #Yes, it was necessary. Blame Cosmote
     global disconnection_flag
     
     try:
@@ -195,7 +196,7 @@ def update_info():
 
         test_index["info"] += 1
 
-    else: #Get data from the API
+    else: #Get data directly from the API
         info = request_api("info")
 
         #Make sure data isn't currently being read when I write it
@@ -205,7 +206,6 @@ def update_info():
 #==========================================================================================================
 
 def station_information():
-    #Maybe TODO: Filter out virtual stations (is_virtual_station = True)
 
     logger.info(f"Called station_information")
 
@@ -302,12 +302,14 @@ def station_status():
         data = test_data["status"][test_index["status"]]
         test_index["status"] += 1
 
-    else: #Get data from the API
+    else: #Get data directly from the API
         info = request_api("status")
         info_msg("station_status", "Refreshing..." + 20*' ')
         data = info.json()
 
     if data is not None:
+
+        #Set status ttl, if this is the first time calling the function
         if not args.test and args.st is None and args.t is None:
             status_ttl=min(300, data["ttl"])
 
@@ -334,7 +336,12 @@ def station_status():
                 #TESTING: Stop after reading args.limit stations
                 if args.stations is None and temp_station_count == args.limit:
                     break
-        else:
+        
+        #If we disconnected, we cancel the next API request
+        #This is because we already got the data when we reconnected
+        #And we don't know where the timeout happened within the minute
+        #It's possible two API requests happen very close, and no data actually changes, so we just cancel the second one always
+        else: 
             disconnection_flag = False
             logger.info(f"Cancelled send for station_status")
 
@@ -383,7 +390,7 @@ def weather_info():
         data = test_data["weather"][test_index["weather"]]
         test_index["weather"] += 1
 
-    else: #Get data from the API
+    else: #Get data directly from the API
         info = request_api("weather")
         data = info.json()
 
@@ -455,6 +462,8 @@ def update_current_timestamp():
         if next_run_time:
             current_time = datetime.now(next_run_time.tzinfo)
             time_diff = next_run_time - current_time
+
+            #Do not update timestamp if a job is currently running or about to run
             if time_diff.total_seconds() <= 1 or status_running or info_running or weather_running:
                 continue
             else:
@@ -548,6 +557,7 @@ if __name__ == "__main__":
             status_ttl = ttl_json["status"]
             info_ttl = ttl_json["info"]
             weather_api_rate = ttl_json["weather"]
+            UPDATE_RATE = info_ttl
 
     else: #If exists, use task-specific ttl. Otherwise use generic ttl
         status_ttl = args.st if args.st is not None else args.t
