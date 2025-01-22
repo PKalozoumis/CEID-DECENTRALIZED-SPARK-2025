@@ -72,7 +72,7 @@ test_stations = []
 current_timestamp = int(datetime.now().timestamp())
 
 #When we start the program
-start_time = time.time()
+start_time = None
 
 #These let the main thread know that the respective task is running
 info_running = False
@@ -100,7 +100,7 @@ def shutdown():
     print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
     logger.info(f"Shutting down with total time: {format_time(time.time() - start_time)}")
     logger.info(f"Final statistics: (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})")
-    display_running_time(start_time)
+    display_running_time()
     print()
 
     #Instruct spark to shutdown
@@ -480,7 +480,7 @@ def format_time(seconds):
 
 #==========================================================================================================
 
-def display_running_time(start_time):
+def display_running_time():
     elapsed_time = time.time() - start_time
     formatted_time = format_time(elapsed_time) + f" (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
 
@@ -610,7 +610,8 @@ if __name__ == "__main__":
     scheduler.add_job(station_status, "interval", seconds=status_ttl)
 
     scheduler.start()
-    
+    start_time = time.time()
+
     try:
         while True:
             if args.test and stop_test_execution:
@@ -618,7 +619,7 @@ if __name__ == "__main__":
             elif args.rounds is not None and rounds >= args.rounds:
                 break
 
-            display_running_time(start_time)
+            display_running_time()
             update_current_timestamp()
 
             #Check if we reached max execution time
