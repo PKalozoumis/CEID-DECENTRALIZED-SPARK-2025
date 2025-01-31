@@ -43,12 +43,13 @@ WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lo
 #Api rates
 #-------------------------------------------------------
 weather_api_rate = None
-info_ttl = None
+info_ttl = None #Rate for fetching data FROM THE STATIC INFO FILE
 status_ttl = None
+info_update_rate = None #Rate for UPDATING the static info file FROM THE API
 
-DEFAULT_INFO_TTL = 7200 #2 hours
+DEFAULT_INFO_TTL = 3600 #1 hour
 DEFAULT_WEATHER_TTL = 1200 #20 minutes
-UPDATE_RATE = 10800 #3 hours
+DEFAULT_INFO_UPDATE_RATE = 10800 #3 hours
 
 #For reading test data from a file
 #-------------------------------------------------------
@@ -181,7 +182,7 @@ def update_info():
 
     global info_data
 
-    if args.test: #TESTING: Load test dataset
+    if args.test: #DEBUG: Load test dataset
 
         #Load test data if it hasn't already been loaded
         if test_data["info"] is None:
@@ -226,11 +227,11 @@ def station_information():
     if local_info_data is not None:
         for station in local_info_data["data"]["stations"]:
 
-            #TESTING: Ignore station if it's not in the set of test stations
+            #DEBUG: Ignore station if it's not in the set of test stations
             if args.stations is not None and station["station_id"] not in test_stations:
                 continue
 
-            #TESTING: Stop after reading args.limit stations
+            #DEBUG: Stop after reading args.limit stations
             if args.limit is not None and temp_station_count == args.limit:
                 break
 
@@ -243,7 +244,7 @@ def station_information():
            
             send_message(new_data, "station_information")
 
-            #TESTING: If there are no predefined test stations (from an argument), add the current station to the test stations
+            #DEBUG: If there are no predefined test stations (from an argument), add the current station to the test stations
             #You can only add up to args.limit test stations
             if args.stations is None and args.limit is not None:
 
@@ -254,7 +255,7 @@ def station_information():
                 if temp_station_count == args.limit:
                     break
 
-    #TESTING: Stop if we reached the end of our test dataset for station_information
+    #DEBUG: Stop if we reached the end of our test dataset for station_information
     if test_data["info"] is not None and test_index["info"] >= len(test_data["info"]):
 
         finished["info"] = True
@@ -290,7 +291,7 @@ def station_status():
     data = None
     temp_station_count = 0
 
-    if args.test: #TESTING: Load test dataset
+    if args.test: #DEBUG: Load test dataset
 
         #Load test dataset if it hasn't already been loaded
         if test_data["status"] is None:
@@ -317,7 +318,7 @@ def station_status():
 
             for station in data["data"]["stations"]:
 
-                #TESTING: Ignore station if it's not in the set of test stations
+                #DEBUG: Ignore station if it's not in the set of test stations
                 if args.limit is not None or args.stations is not None:
                     if station["station_id"] not in test_stations:
                         continue
@@ -333,7 +334,7 @@ def station_status():
 
                 send_message(new_data, "station_status")
 
-                #TESTING: Stop after reading args.limit stations
+                #DEBUG: Stop after reading args.limit stations
                 if args.stations is None and temp_station_count == args.limit:
                     break
         
@@ -345,7 +346,7 @@ def station_status():
             disconnection_flag = False
             logger.info(f"Cancelled send for station_status")
 
-    #TESTING: Stop if we reached the end of our test dataset for station_status
+    #DEBUG: Stop if we reached the end of our test dataset for station_status
     if test_data["status"] is not None and test_index["status"] >= len(test_data["status"]):
 
         finished["status"] = True
@@ -378,7 +379,7 @@ def weather_info():
     sent_count["weather"] += 1
     data = None
     
-    if args.test:  #TESTING: Load test dataset
+    if args.test:  #DEBUG: Load test dataset
 
         #Load test dataset if it hasn't already been loaded
         if test_data["weather"] is None:
@@ -407,7 +408,7 @@ def weather_info():
     else:
         print("Error")
 
-    #TESTING: Stop if we reached the end of our test dataset for weather_info
+    #DEBUG: Stop if we reached the end of our test dataset for weather_info
     if test_data["weather"] is not None and test_index["weather"] >= len(test_data["weather"]):
 
         finished["weather"] = True
@@ -502,27 +503,28 @@ def log_and_print(msg):
 #==========================================================================================================
 if __name__ == "__main__":
 
-    #TESTING: Arguments
+    #DEBUG: Arguments
     #------------------------------------------------------------------------------------
     parser = argparse.ArgumentParser(description="Kafka producer for the bike sharing analytics system", allow_abbrev=False)
     parser.add_argument("--test", action="store_true", default=False, help="Use a test dataset from JSON files")
     parser.add_argument("--status-only", action="store_true", default=False, help="Only call the status API")
     parser.add_argument("--info-only", action="store_true", default=False, help="Only call the info API")
-    parser.add_argument("--weather-only", action="store_true", default=False, help="Do not print sent messages")
-    parser.add_argument("--no-print", action="store_true", default=False, help="Only call the status API")
+    parser.add_argument("--weather-only", action="store_true", default=False, help="Only call the weather API")
+    parser.add_argument("--no-print", action="store_true", default=False, help="Disable Kafka message printing")
     parser.add_argument("dir", nargs="?", type=str, action="store", default="test", help="Path to test dataset (directory of JSON files)")
     parser.add_argument("-t", type=int, action="store", default=None, help="General API rate for all three APIs")
     parser.add_argument("-it", type=int, action="store", default=None, help="Station Information API rate")
     parser.add_argument("-st", type=int, action="store", default=None, help="Station Status API rate")
     parser.add_argument("-wt", type=int, action="store", default=None, help="Weather API rate")
+    parser.add_argument("-ut", type=int, action="store", default=None, help="Station Information static file update rate")
     parser.add_argument("-stop", type=int, action="store", default=None, help="Max seconds to run for")
     parser.add_argument("-rounds", type=int, action="store", default=None, help="Number of status update rounds before exiting")
     parser.add_argument("-limit", type=int, action="store", default=None, help="Number of stations to use from the dataset")
-    parser.add_argument("-offset", type=int, action="store", default=0, help="Time offset for each timestamp in seconds")
+    parser.add_argument("-offset", type=int, action="store", default=0, help="Time offset for all timestamps in seconds")
     parser.add_argument("-stations", type=str, action="store", default=None, help="Path to a JSON list containing the station IDs to test")
     args = parser.parse_args()
 
-    #TESTING: Load test stations
+    #DEBUG: Load test stations
     #------------------------------------------------------------------------------------
 
     if args.stations is not None:
@@ -532,7 +534,7 @@ if __name__ == "__main__":
         print(f"Using stations {test_stations}")
         logger.info(f"Using test stations from {args.stations}: {test_stations}")
 
-    #TESTING: Determine test file
+    #DEBUG: Determine test file
     #------------------------------------------------------------------------------------
 
     if args.test:
@@ -547,7 +549,7 @@ if __name__ == "__main__":
             log_and_print(f"Test configuration tests/{args.dir} does not exist")
             sys.exit()
 
-    #TESTING: Determining API rates based on the parameters
+    #DEBUG: Determining API rates based on the parameters
     #------------------------------------------------------------------------------------
 
     #If in test mode, the API rate is exclusively specified in the file, and will be stored when each file is first opened
@@ -557,12 +559,13 @@ if __name__ == "__main__":
             status_ttl = ttl_json["status"]
             info_ttl = ttl_json["info"]
             weather_api_rate = ttl_json["weather"]
-            UPDATE_RATE = info_ttl
+            update_rate = info_ttl
 
     else: #If exists, use task-specific ttl. Otherwise use generic ttl
         status_ttl = args.st if args.st is not None else args.t
         info_ttl = args.it if args.it is not None else args.t
         weather_api_rate = args.wt if args.wt is not None else args.t
+        update_rate = args.ut if args.ut is not None else args.t
 
     #If still not set, use default ttl values
 
@@ -572,13 +575,16 @@ if __name__ == "__main__":
     if weather_api_rate is None:
         weather_api_rate = DEFAULT_WEATHER_TTL
 
+    if update_rate is None:
+        info_update_rate = DEFAULT_INFO_UPDATE_RATE
+
     log_and_print(f"Set TTL values: (status_ttl={status_ttl}, info_ttl={info_ttl}, weather_api_rate={weather_api_rate})")
 
     #Get the station_information static data
     #------------------------------------------------------------------------------------
     update_info()
 
-    #TESTING: Call only one API
+    #DEBUG: Call only one API
     #------------------------------------------------------------------------------------
     if args.status_only:
         logger.info("Calling station_status only")
@@ -598,13 +604,13 @@ if __name__ == "__main__":
     if args.stop is not None:
         msg = f"Execution will stop in {format_time(args.stop)} ({seconds_to_date(args.stop)})"
         info_msg("INFO", msg+"\n")
-        logger.info(msg)
+        logger.debug(msg)
 
     weather_info()
     station_information()
     station_status()
 
-    scheduler.add_job(update_info, "interval", seconds=UPDATE_RATE)
+    scheduler.add_job(update_info, "interval", seconds=info_update_rate)
     scheduler.add_job(weather_info, "interval", seconds=weather_api_rate)
     scheduler.add_job(station_information, "interval", seconds=info_ttl)
     scheduler.add_job(station_status, "interval", seconds=status_ttl)

@@ -78,20 +78,7 @@ class PerformanceListener(StreamingQueryListener):
             "processedRowsPerSecond": progress["timestamp"],
             "execTimeMs": progress["durationMs"]["addBatch"],
             "queryPlanTimeMs": progress["durationMs"]["queryPlanning"]
-        })
-        
-        '''
-        print(f"For event '{progress['name']}' [{progress['id']}]:------------------------------------------------------")
-        print(f"Timestamp: {progress['timestamp']}")
-        print(f"Batch ID: {progress['batchId']}")
-        print(f"Input rows: {progress['numInputRows']}")
-        print(f"Input rows per second: {progress['inputRowsPerSecond']}")
-        print(f"Processed rows per second: {progress['processedRowsPerSecond']}")
-        print(f"Time to execute: {progress['durationMs']['addBatch']}")
-        print(f"Time to plan query: {progress['durationMs']['queryPlanning']}")
-        print()
-        '''
-        
+        })        
         
     def onQueryTerminated(self, event):
         print(f"Terminated query: '{event.name}' [{event.id}]")
@@ -109,12 +96,12 @@ def write_to_collection(df: DataFrame, collection: str, query_name: str = None) 
         query_name = collection
 
     def mdb_write(batch, batch_id):
+        mongo_uri = f"mongodb://{config['Database']['host']}:{config['Database']['port']}/{config['Database']['db']}.{collection}"
+
         batch.write\
             .format("mongodb")\
             .mode("append")\
-            .option("spark.mongodb.connection.uri", f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")\
-            .option("database", config['Database']['db'])\
-            .option("collection", collection)\
+            .option('spark.mongodb.write.connection.uri', mongo_uri)\
             .save()
         
     query = df.writeStream.outputMode("append").foreachBatch(mdb_write).queryName(query_name).start()
