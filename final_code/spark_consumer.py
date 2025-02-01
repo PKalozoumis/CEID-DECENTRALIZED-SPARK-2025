@@ -9,6 +9,8 @@ import json
 import sys
 from pymongo import MongoClient
 import configparser
+import requests
+from datetime import datetime
 
 config = configparser.ConfigParser()
 config.read("config.ini")
@@ -18,20 +20,6 @@ spark = None
 metrics_client = MongoClient(f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")
 metrics_db = metrics_client[config['Database']['db']]
 metrics_colelction = metrics_db[config['Database']['metrics_collection']]
-
-#=====================================================================================
-
-class WatermarkListener(StreamingQueryListener): #We added a watermark listener, in order to see the current watermarks 
-    def onQueryProgress(self, event):
-        watermark = event.progress.eventTime
-        print(watermark)
-
-
-    def onQueryStarted(self, event):
-        return super().onQueryStarted(event)
-    
-    def onQueryTerminated(self, event):
-        return super().onQueryTerminated(event)
     
 #=====================================================================================
 
@@ -59,6 +47,8 @@ station_status_schema = StructType([
     StructField("num_docks_available", IntegerType())
 ])
 
+shutdown_schema = StructType().add("message", StringType())
+
 #=====================================================================================
 
 class PerformanceListener(StreamingQueryListener):
@@ -85,8 +75,38 @@ class PerformanceListener(StreamingQueryListener):
     
 #=====================================================================================
 
-#a simple schema for the shutdown message
-shutdown_schema = StructType().add("message", StringType())
+def send_to_endpoint(batch_df, batch_id):
+
+    print(f"[{datetime.now()}]Sending batch {batch_id} to remote database")
+    
+    batch_data = batch_df.collect()
+
+    #Send each row of the batch to the endpoint
+    #There's actually only one row
+    for row in batch_data:
+        data = {
+            "timestamp": row["timestamp"],
+            "city_name" : row["city_name"],
+            "temperature" : row["temperature"],
+            "wind_speed" : row["wind_speed"],
+            "precipitation" : row["precipitation"],
+            "cloudiness" : row["cloudiness"],
+            "average_docking_station_utilisation" : row["avg_util"],
+            "max_docking_station_utilisation": row["max_util"],
+            "min_docking_station_utilisation" : row["min_util"],
+            "std_dev_docking_station_utilisation" : row["stddev_util"]
+        }
+
+        print(data)
+
+        r = requests.post("http://usidas.ceid.upatras.gr/bikes/store_data.php", json=data)
+        if r.status_code == 200:
+            json_resp = r.json()
+
+            print(json_resp["message"])
+
+        else:
+            print(f"Failed to send data")
 
 #=================================================================================================
 #a general purpose function that is being used to store processed batches 
@@ -165,7 +185,7 @@ def stop_spark(shutdown_df):
     shutdown_df.writeStream.foreachBatch(check_for_shutdown).queryName("shutdown").start()
 #=================================================================================================
 
-info_ttl_sec = 7200 #2 hours
+info_ttl_sec = 3600 #1 hour
 weather_window_min = 60 #1 hour
 
 def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFrame) -> None:

@@ -8,7 +8,6 @@ import sys
 import os
 from colorama import Fore, Style
 from apscheduler.schedulers.background import BackgroundScheduler
-from threading import Lock
 import logging
 import configparser
 
@@ -84,11 +83,17 @@ weather_running = False
 sent_count = {
     "info": 0,
     "status": 0,
-    "weather": 0
+    "weather": 0,
+    "update": 0
 }
 
+#For synchronization
 info_data = None
-info_data_lock = Lock()
+info_updating = False
+
+#Other threads cannot stop the application
+#They must request shutdown from the main thread
+request_shutdown = False
 
 #==========================================================================================================
 
@@ -99,15 +104,16 @@ def info_msg(title: str, txt: str):
 
 def shutdown():
     print("\rStopping..." + 50*' ' + "\n\nTotal time: ", end='')
-    logger.info(f"Shutting down with total time: {format_time(time.time() - start_time)}")
-    logger.info(f"Final statistics: (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})")
+    logger.info(f"Shutting down with total time: {format_time(time.time() - start_time) if start_time is not None else 0}")
+    logger.info(f"Final statistics: (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']} info_update: {sent_count['update']})")
     display_running_time()
     print()
 
     #Instruct spark to shutdown
     send_message({"message": "shutdown"},"shutdown")
 
-    scheduler.shutdown()
+    if scheduler.running:
+        scheduler.shutdown()
     producer.flush()
     producer.close()
 
@@ -122,9 +128,10 @@ def request_api(api: str):
     data = None
     retries = 50 #Yes, it was necessary. Blame Cosmote
     global disconnection_flag
+    global request_shutdown
     
     try:
-        for i in range(retries + 1):
+        for i in range(retries):
             try:
                 logger.info(f"Requesting API: {api}")
 
@@ -147,14 +154,15 @@ def request_api(api: str):
                     scheduler.pause_job(job.id)
 
                 if i < retries:
-                    msg = f"{'Connection' if isinstance(e, requests.exceptions.ConnectionError) else 'Timeout'} error. Retrying in 10 seconds..."
+                    msg = f"{'Connection' if isinstance(e, requests.exceptions.ConnectionError) else 'Timeout'} error. Retrying in 10 seconds..."  + 20*" "
                     print(msg)
                     logger.error(msg)
                 else:
-                    msg = "Reached the maximum amount of retries..."
+                    msg = "Reached the maximum amount of retries..." + 20*" "
                     print(msg)
                     logger.error(msg)
-                    shutdown()
+                    request_shutdown = True
+                    return None
                 
                 time.sleep(10)
 
@@ -162,23 +170,31 @@ def request_api(api: str):
             raise requests.exceptions.RequestException
 
         data.raise_for_status()
+        return data
+    
     except requests.exceptions.HTTPError:
-        print("HTTP error occurred")
-        logger.error(f"HTTP error occurred")
-        shutdown()
+        print(f"HTTP error occurred: {data.status_code} {data.reason}")
+        logger.error(f"HTTP error occurred: {data.status_code} {data.reason}")
+        request_shutdown = True
+        return None
+
     except requests.exceptions.RequestException:
         print("Unknown error occurred")
         logger.error(f"Unknown error occurred")
-        shutdown()
-    finally:
-        return data
+        request_shutdown = True
+        return None
 
 #==========================================================================================================
 
 #Periodically updates station_information data
 #This data is static and is stored in a file, from which the station_information task pulls it
 def update_info():
+    global info_updating
+    info_updating = True
+
     logger.info(f"Updating info dataset")
+
+    sent_count["update"] += 1
 
     global info_data
 
@@ -189,20 +205,20 @@ def update_info():
             with open(os.path.join(test_path, "station_information.json"), "r") as f:
                 test_data["info"] = json.load(f)
 
-        #Make sure data isn't currently being read when I write it
-        with info_data_lock:
-            #Test dataset contains a list of info files
-            #Each time we retrieve the next file from the list
-            info_data = test_data["info"][test_index["info"]]
-
+        #Test dataset contains a list of info files
+        #Each time we retrieve the next file from the list
+        info_data = test_data["info"][test_index["info"]]
         test_index["info"] += 1
 
     else: #Get data directly from the API
         info = request_api("info")
 
-        #Make sure data isn't currently being read when I write it
-        with info_data_lock:
-            info_data = info.json()
+        if info is None:
+            return
+
+        info_data = info.json()
+
+    info_updating = False
 
 #==========================================================================================================
 
@@ -221,8 +237,16 @@ def station_information():
     temp_station_count = 0  
 
     #Make sure data isn't currently being written when I read it
-    with info_data_lock:
-        local_info_data = info_data
+    waited = False
+    while info_updating:
+        if not waited:
+            logger.debug("Blocked station_information until static dataset finishes updating")
+            waited = True
+    
+    if waited:
+        logger.debug("Resumed station_information")
+
+    local_info_data = info_data
 
     if local_info_data is not None:
         for station in local_info_data["data"]["stations"]:
@@ -304,9 +328,11 @@ def station_status():
         test_index["status"] += 1
 
     else: #Get data directly from the API
-        info = request_api("status")
+        status = request_api("status")
+        if status is None:
+            return
         info_msg("station_status", "Refreshing..." + 20*' ')
-        data = info.json()
+        data = status.json()
 
     if data is not None:
 
@@ -392,8 +418,10 @@ def weather_info():
         test_index["weather"] += 1
 
     else: #Get data directly from the API
-        info = request_api("weather")
-        data = info.json()
+        weather = request_api("weather")
+        if weather is None:
+            return
+        data = weather.json()
 
     if data is not None:
         new_data = {
@@ -482,8 +510,8 @@ def format_time(seconds):
 #==========================================================================================================
 
 def display_running_time():
-    elapsed_time = time.time() - start_time
-    formatted_time = format_time(elapsed_time) + f" (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']})"
+    elapsed_time = time.time() - start_time if start_time is not None else 0
+    formatted_time = format_time(elapsed_time) + f" (info: {sent_count['info']} status: {sent_count['status']} weather: {sent_count['weather']} info_update: {sent_count['update']})"
 
     print(f"{formatted_time}", end="\r", flush=True)
 
@@ -559,13 +587,13 @@ if __name__ == "__main__":
             status_ttl = ttl_json["status"]
             info_ttl = ttl_json["info"]
             weather_api_rate = ttl_json["weather"]
-            update_rate = info_ttl
+            info_update_rate = info_ttl
 
     else: #If exists, use task-specific ttl. Otherwise use generic ttl
         status_ttl = args.st if args.st is not None else args.t
         info_ttl = args.it if args.it is not None else args.t
         weather_api_rate = args.wt if args.wt is not None else args.t
-        update_rate = args.ut if args.ut is not None else args.t
+        info_update_rate = args.ut if args.ut is not None else args.t
 
     #If still not set, use default ttl values
 
@@ -575,10 +603,10 @@ if __name__ == "__main__":
     if weather_api_rate is None:
         weather_api_rate = DEFAULT_WEATHER_TTL
 
-    if update_rate is None:
+    if info_update_rate is None:
         info_update_rate = DEFAULT_INFO_UPDATE_RATE
 
-    log_and_print(f"Set TTL values: (status_ttl={status_ttl}, info_ttl={info_ttl}, weather_api_rate={weather_api_rate})")
+    log_and_print(f"Set TTL values: (status_ttl={status_ttl}, info_ttl={info_ttl}, weather_api_rate={weather_api_rate}, info_update_rate={info_update_rate})")
 
     #Get the station_information static data
     #------------------------------------------------------------------------------------
@@ -619,7 +647,7 @@ if __name__ == "__main__":
     start_time = time.time()
 
     try:
-        while True:
+        while not request_shutdown:
             if args.test and stop_test_execution:
                 break
             elif args.rounds is not None and rounds >= args.rounds:
