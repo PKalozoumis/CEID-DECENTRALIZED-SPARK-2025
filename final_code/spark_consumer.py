@@ -65,13 +65,13 @@ class PerformanceListener(StreamingQueryListener):
             "batchId": progress["batchId"],
             "numInputRows": progress["numInputRows"],
             "inputRowsPerSecond": progress["inputRowsPerSecond"],
-            "processedRowsPerSecond": progress["timestamp"],
+            "processedRowsPerSecond": progress["processedRowsPerSecond"],
             "execTimeMs": progress["durationMs"]["addBatch"],
             "queryPlanTimeMs": progress["durationMs"]["queryPlanning"]
-        })        
+        })
         
     def onQueryTerminated(self, event):
-        print(f"Terminated query: '{event.name}' [{event.id}]")
+        print(f"Terminated query: {event.id}")
     
 #=====================================================================================
 
@@ -145,10 +145,9 @@ def write_to_console(df: DataFrame, mode: str) -> StreamingQuery:
 def spark_session() -> SparkSession:
 
     spark_conf = SparkConf()
-    spark_conf.set('spark.sql.adaptive.coalescePartitions.parallelismFirst', 'true')
     spark_conf.set("spark.sql.streaming.multipleWatermarkPolicy", "max")
 
-    return SparkSession.builder.config(conf=spark_conf).config('spark.executor.cores', 10).config("spark.executor.memory", "7g").appName("Bike Data").master("local[*]").getOrCreate() #create a spark seesion in order to store data in the simulation database and its collections
+    return SparkSession.builder.config(conf=spark_conf).appName("Bike Data").master("local[*]").getOrCreate() #create a spark seesion in order to store data in the simulation database and its collections
 
 #=================================================================================================
 

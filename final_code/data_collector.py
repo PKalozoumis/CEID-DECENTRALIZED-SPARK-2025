@@ -240,11 +240,11 @@ def station_information():
     waited = False
     while info_updating:
         if not waited:
-            logger.debug("Blocked station_information until static dataset finishes updating")
+            logger.info("Blocked station_information until static dataset finishes updating")
             waited = True
     
     if waited:
-        logger.debug("Resumed station_information")
+        logger.info("Resumed station_information")
 
     local_info_data = info_data
 
