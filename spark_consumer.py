@@ -9,13 +9,14 @@ import json
 import sys
 from pymongo import MongoClient
 import configparser
-from datetime import datetime
 
 config = configparser.ConfigParser()
 config.read("config.ini")
 
+#Spark session object
 spark = None
 
+#Use Pymongo to store the performance metrics
 metrics_client = MongoClient(f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")
 metrics_db = metrics_client[config['Database']['db']]
 metrics_collection = metrics_db[config['Database']['metrics_collection']]
@@ -38,7 +39,6 @@ station_information_schema = StructType([
     StructField("capacity", IntegerType())
 ])
 
-
 station_status_schema = StructType([
     StructField("timestamp", TimestampType()),
     StructField("station_id", StringType()),
@@ -50,6 +50,8 @@ shutdown_schema = StructType().add("message", StringType())
 
 #=====================================================================================
 
+#Event listener for streaming queries
+#Each event contains performance metrics for a batch that we can store to the database
 class PerformanceListener(StreamingQueryListener):
     def onQueryStarted(self, event):
         print(f"Started query: '{event.name}' [{event.id}]")
@@ -128,7 +130,7 @@ def kafka_session(spark: SparkSession, topic: str) -> DataFrame:
 
 #=================================================================================================
 
-#subscribe to the special kafka topic for he shutdown
+#subscribe to the special kafka topic for the shutdown
 def read_shutdown_kafka(spark: SparkSession,topic="shutdown"):
     shutdown_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{config['Kafka']['host']}:{config['Kafka']['port']}").option("subscribe", topic).load()
 
@@ -143,9 +145,9 @@ def check_for_shutdown(batch_df,_):
         
         sys.exit()
 
-
 def stop_spark(shutdown_df):
     shutdown_df.writeStream.foreachBatch(check_for_shutdown).queryName("shutdown").start()
+
 #=================================================================================================
 
 info_ttl_sec = 3600 #1 hour
@@ -153,6 +155,7 @@ weather_window_min = 60 #1 hour
 
 def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFrame) -> None:
 
+    #Add watermarks to all streaming dataframes
     weather_df = weather_df.withWatermark("timestamp", "1 millisecond")
     status_df = status_df.withColumnRenamed("timestamp", "status_time").withWatermark("status_time", "1 millisecond")
     info_df = info_df.withColumnRenamed("timestamp", "info_time").withWatermark("info_time", "1 millisecond")
@@ -166,16 +169,20 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         (status_df["status_time"] < info_df["info_time"] + F.expr(f"INTERVAL {info_ttl_sec} SECONDS"))
     )
 
+    #Store raw data (joined) to database
     write_to_collection(station_joined, config['Database']['joined_collection'])
 
+    #Calculate minutely utilization for each station separately
     util = station_joined.withColumn("utilization", (col("num_docks_available"))/col("capacity"))
 
+    #Calculate HOURLY utilization for each station separately
     util_windowed= util.groupBy(window("status_time", f"{weather_window_min} minutes"), status_df["station_id"]).agg(
         F.avg("utilization").alias("avg_util"),
         F.max("utilization").alias("max_util"),
         F.min("utilization").alias("min_util")
     )
 
+    #Calculate hourly weather conditions
     weather_windowed = weather_df.groupBy(F.window("timestamp", f"{weather_window_min} minutes")).agg(
         F.avg("temp").alias("temperature"),
         F.avg("wind_speed").alias("wind_speed"),
@@ -183,6 +190,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
         F.avg("precipitation").alias("precipitation")
     )
 
+    #Join hourly utilization with hourly weather. Calculate utilization across the city
     weather_corr = util_windowed.join(weather_windowed,"window").groupBy("window").agg(
         F.avg("avg_util").alias("avg_util"),
         F.min("min_util").alias("min_util"),
@@ -198,6 +206,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     withColumn("city_name", F.lit("New York")).withColumn("timestamp", col("window.start")).drop("window").\
     select("timestamp", "city_name", "temperature", "wind_speed", "precipitation", "cloudiness", "avg_util", "max_util", "min_util", "stddev_util")
     
+    #Write final result to database
     write_to_collection(weather_corr, config['Database']['final_collection'])
         
 #=================================================================================================
@@ -206,12 +215,15 @@ spark = spark_session()
 spark.sparkContext.setLogLevel("ERROR")
 spark.streams.addListener(PerformanceListener())
 
+#Read streaming dataframes
 weather_df = kafka_session(spark, "weather_info")
 info_df = kafka_session(spark, "station_information")
 status_df = kafka_session(spark, "station_status")
 shutdown_df=read_shutdown_kafka(spark)
 
 stop_spark(shutdown_df)
+
+#Main processing function
 data_processing(status_df, info_df, weather_df)
 
 spark.streams.awaitAnyTermination()

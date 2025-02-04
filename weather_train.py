@@ -1,5 +1,4 @@
 from pyspark.ml.regression import RandomForestRegressor
-from pyspark.ml.regression import RandomForestRegressionModel
 from pyspark.ml.evaluation import RegressionEvaluator
 from pyspark.sql import SparkSession, DataFrame
 from pyspark.sql.functions import unix_timestamp, col, date_trunc
@@ -8,7 +7,6 @@ import configparser
 import argparse
 import os
 import sys
-from py4j.protocol import Py4JJavaError
 import shutil
 import requests
 import json
@@ -33,6 +31,8 @@ spark.sparkContext.setLogLevel("ERROR")
 #Adds NEW AND EXCITING features to the dataset (only one)
 #Transforms input features into a vector, to be compatible with the random forest regressor
 def vector_assembler(data: DataFrame):
+
+    #Get seconds from the start of they day
     data = data.withColumn("start_of_day", date_trunc("day", col("timestamp")))
     data = data.withColumn("seconds", unix_timestamp("timestamp") - unix_timestamp("start_of_day"))
    
@@ -100,6 +100,7 @@ if __name__ == "__main__":
                 json_data = r.json()
                 print(f"SERVER MESSAGE: {json_data['message']}")
 
+                #Check response validity
                 if json_data["code"] == 0:
                     sys.exit()                
 

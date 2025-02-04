@@ -4,7 +4,7 @@ from pyspark.sql import SparkSession
 from pyspark.ml.regression import RandomForestRegressionModel
 from pyspark.ml.feature import VectorAssembler
 from pyspark.sql import functions as F
-from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType
+from pyspark.sql.types import StructType, StructField, FloatType, IntegerType
 import configparser
 import argparse
 import os
@@ -16,13 +16,12 @@ config = configparser.ConfigParser()
 config.read("config.ini")
 
 schema = StructType([
-    StructField("dt", IntegerType(), True),          # Date field
-    StructField("temp", FloatType(), True),         # Temperature field
-    StructField("clouds", FloatType(), True),       # Cloudiness field
-    StructField("wind_speed", FloatType(), True),   # Wind speed field
-    StructField("precipitation", IntegerType(), True) # Precipitation field
+    StructField("dt", IntegerType(), True),             # Date field
+    StructField("temp", FloatType(), True),             # Temperature field
+    StructField("clouds", FloatType(), True),           # Cloudiness field
+    StructField("wind_speed", FloatType(), True),       # Wind speed field
+    StructField("precipitation", IntegerType(), True)   # Precipitation field
 ])
-
 
 API_KEY = None
 
@@ -44,6 +43,7 @@ def create_assembler():
 
 #===================================================================================================
 
+#Fetch weather data from the API and extract necessary features
 def weather_data():
     print("\nRequesting weather data for 1h from now...\n")
     data = requests.get(WEATHER_URL)
@@ -84,6 +84,8 @@ if __name__ == "__main__":
     parser.add_argument("name", nargs="?", type=str, action="store", default="random_forest_predictor", help="Name of the trained model")
     args = parser.parse_args()
 
+    #Load trained model
+
     model_dir = os.path.join("models", args.name)
 
     if not os.path.isdir(model_dir):
@@ -93,4 +95,5 @@ if __name__ == "__main__":
     print(f"Loading model {args.name}")
     model=RandomForestRegressionModel.load(model_dir)
 
+    #Use loaded model to predict
     predict_bike_usage()
