@@ -9,7 +9,6 @@ import json
 import sys
 from pymongo import MongoClient
 import configparser
-import requests
 from datetime import datetime
 
 config = configparser.ConfigParser()
@@ -19,7 +18,7 @@ spark = None
 
 metrics_client = MongoClient(f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")
 metrics_db = metrics_client[config['Database']['db']]
-metrics_colelction = metrics_db[config['Database']['metrics_collection']]
+metrics_collection = metrics_db[config['Database']['metrics_collection']]
     
 #=====================================================================================
 
@@ -58,7 +57,7 @@ class PerformanceListener(StreamingQueryListener):
     def onQueryProgress(self, event):
         progress = json.loads(event.progress.json)
 
-        metrics_colelction.insert_one({
+        metrics_collection.insert_one({
             "timestamp": progress["timestamp"],
             "event": progress["name"],
             "eventId": progress["id"],
@@ -72,41 +71,6 @@ class PerformanceListener(StreamingQueryListener):
         
     def onQueryTerminated(self, event):
         print(f"Terminated query: {event.id}")
-    
-#=====================================================================================
-
-def send_to_endpoint(batch_df, batch_id):
-
-    print(f"[{datetime.now()}]Sending batch {batch_id} to remote database")
-    
-    batch_data = batch_df.collect()
-
-    #Send each row of the batch to the endpoint
-    #There's actually only one row
-    for row in batch_data:
-        data = {
-            "timestamp": row["timestamp"],
-            "city_name" : row["city_name"],
-            "temperature" : row["temperature"],
-            "wind_speed" : row["wind_speed"],
-            "precipitation" : row["precipitation"],
-            "cloudiness" : row["cloudiness"],
-            "average_docking_station_utilisation" : row["avg_util"],
-            "max_docking_station_utilisation": row["max_util"],
-            "min_docking_station_utilisation" : row["min_util"],
-            "std_dev_docking_station_utilisation" : row["stddev_util"]
-        }
-
-        print(data)
-
-        r = requests.post("http://usidas.ceid.upatras.gr/bikes/store_data.php", json=data)
-        if r.status_code == 200:
-            json_resp = r.json()
-
-            print(json_resp["message"])
-
-        else:
-            print(f"Failed to send data")
 
 #=================================================================================================
 #a general purpose function that is being used to store processed batches 

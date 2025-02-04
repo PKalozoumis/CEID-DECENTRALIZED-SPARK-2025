@@ -10,12 +10,13 @@ from colorama import Fore, Style
 from apscheduler.schedulers.background import BackgroundScheduler
 import logging
 import configparser
+from kafka.errors import KafkaError
 
 config = configparser.ConfigParser()
 config.read("config.ini")
 
 args = None
-producer = KafkaProducer(bootstrap_servers=[f"{config['Kafka']['host']}:{config['Kafka']['port']}"])
+producer = None
 scheduler = BackgroundScheduler()
 
 logger = logging.getLogger(f"bike_sharing_log")
@@ -97,6 +98,26 @@ request_shutdown = False
 
 #==========================================================================================================
 
+def create_producer():
+
+    producer = None
+
+    try:
+        producer = KafkaProducer(
+            bootstrap_servers=[f"{config['Kafka']['host']}:{config['Kafka']['port']}"],
+            retries=5,  # Max 5 retries
+            retry_backoff_ms=200  # Wait 200ms between retries
+        )
+
+        log_and_print(f"Connected to Kafka broker on {config['Kafka']['host']}:{config['Kafka']['port']} successfully")
+        return producer
+    except KafkaError as e:
+        print(f"Failed to connect to Kafka broker on {config['Kafka']['host']}:{config['Kafka']['port']}")
+        logger.error(f"Failed to connect to Kafka broker on {config['Kafka']['host']}:{config['Kafka']['port']}")
+        sys.exit()
+
+#==========================================================================================================
+
 def info_msg(title: str, txt: str):
     print(f"{Fore.YELLOW}> {title}:{Style.RESET_ALL} {txt}")
 
@@ -109,8 +130,9 @@ def shutdown():
     display_running_time()
     print()
 
-    #Instruct spark to shutdown
-    send_message({"message": "shutdown"},"shutdown")
+    if not args.test:
+        #Instruct spark to shutdown
+        send_message({"message": "shutdown"},"shutdown")
 
     if scheduler.running:
         scheduler.shutdown()
@@ -259,8 +281,10 @@ def station_information():
             if args.limit is not None and temp_station_count == args.limit:
                 break
 
+            timestamp = current_timestamp + args.offset if not args.test else local_info_data["last_updated"]
+
             new_data = {
-                "timestamp": current_timestamp + args.offset,
+                "timestamp": timestamp,
                 "station_id": station["station_id"],
                 "station_name": station["name"],
                 "capacity": station["capacity"]
@@ -351,8 +375,10 @@ def station_status():
                     else:
                         temp_station_count += 1
 
+                timestamp = current_timestamp + args.offset if not args.test else data["last_updated"]
+
                 new_data = {
-                    "timestamp": current_timestamp + args.offset,
+                    "timestamp": timestamp,
                     "station_id": station["station_id"],
                     "num_bikes_available": station.get("num_bikes_available", 0),
                     "num_docks_available": station.get("num_docks_available", 0)
@@ -424,8 +450,11 @@ def weather_info():
         data = weather.json()
 
     if data is not None:
+
+        timestamp = current_timestamp + args.offset if not args.test else data["current"]["dt"]
+
         new_data = {
-            "timestamp": current_timestamp + args.offset,
+            "timestamp": timestamp,
             "temp": data["current"]["temp"],
             "clouds": data["current"]["clouds"],
             "wind_speed": data["current"]["wind_speed"],
@@ -456,9 +485,17 @@ def weather_info():
 
 def send_message(data: dict, stream: str):
 
-    if not args.no_print:
-        print(f"To {stream}: {data}")
-    producer.send(stream,json.dumps(data).encode("utf-8"))
+    def on_send_success(record_metadata):
+        if not args.no_print:
+            print(f"To {stream}: {data}")
+
+    def on_send_error(excp):
+        print(f"Send failed: {excp}")
+        logger.error(f"Send failed: {excp}")
+
+    future = producer.send(stream,json.dumps(data).encode("utf-8"))
+    future.add_callback(on_send_success)
+    future.add_errback(on_send_error)
     producer.flush()
 
 #==========================================================================================================
@@ -530,6 +567,8 @@ def log_and_print(msg):
 
 #==========================================================================================================
 if __name__ == "__main__":
+
+    producer = create_producer()
 
     #DEBUG: Arguments
     #------------------------------------------------------------------------------------

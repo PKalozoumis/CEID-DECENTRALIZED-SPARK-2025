@@ -83,7 +83,7 @@ if __name__ == "__main__":
             print("But, there was nothing to load...")
             sys.exit()
 
-    else: # Use CEID goofy dataset
+    else: # Use CEID dataset
 
         from_timestamp = "2024-10-01 11:30:00"
         to_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

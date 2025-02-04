@@ -6,6 +6,11 @@ from pyspark.ml.feature import VectorAssembler
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType, StructField, StringType, FloatType, TimestampType, IntegerType
 import configparser
+import argparse
+import os
+import sys
+
+#===================================================================================================
 
 config = configparser.ConfigParser()
 config.read("config.ini")
@@ -29,14 +34,18 @@ WEATHER_URL = f"https://api.openweathermap.org/data/3.0/onecall?lat=40.730610&lo
 spark =SparkSession.builder.appName("LoadForest").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
 
-model=RandomForestRegressionModel.load("random_forest_predictor")
+model = None
+
+#===================================================================================================
 
 def create_assembler():
     columns= ["seconds", "temperature", "wind_speed", "cloudiness", "precipitation"]
     return  VectorAssembler(inputCols=columns, outputCol="features")
 
+#===================================================================================================
+
 def weather_data():
-    print("Requesting weather data for 1h from now")
+    print("\nRequesting weather data for 1h from now...\n")
     data = requests.get(WEATHER_URL)
 
     if data is not None:
@@ -47,26 +56,41 @@ def weather_data():
         json_data["precipitation"] = data["minutely"][-1]["precipitation"]
         del json_data["weather"]
 
-        print(json_data)
-
         res = spark.createDataFrame([json_data]).select(F.col("dt").cast("timestamp"), F.col("temp").alias("temperature"), F.col("clouds").alias("cloudiness"), "wind_speed", "precipitation")
         res = res.withColumn("start_of_day", F.date_trunc("day", F.col("dt"))).withColumn("seconds", F.unix_timestamp("dt") - F.unix_timestamp("start_of_day"))
-
-    res.show()
         
     return res
 
+#===================================================================================================
 
 def predict_bike_usage():
     
     data = weather_data()
+    data_transformed = create_assembler().transform(data)
 
-    data_transformed=create_assembler().transform(data)
+    prediction = model.transform(data_transformed)
+    prediction = data_transformed.select(F.col("dt").alias("time"), "temperature", "cloudiness", "wind_speed", "precipitation").withColumn("predicted_util", F.lit(prediction.collect()[0]["prediction"]))
 
-    prediction=model.transform(data_transformed)
+    print("Result:")
+    prediction.show()
 
-    prediction.select("features","prediction").show()
-
+#===================================================================================================
 
 if __name__ == "__main__":
+
+    print("===========================================================================================")
+
+    parser = argparse.ArgumentParser(description="Utilization prediction", allow_abbrev=False)
+    parser.add_argument("name", nargs="?", type=str, action="store", default="random_forest_predictor", help="Name of the trained model")
+    args = parser.parse_args()
+
+    model_dir = os.path.join("models", args.name)
+
+    if not os.path.isdir(model_dir):
+        print(f"Model {model_dir} does not exist")
+        sys.exit()
+
+    print(f"Loading model {args.name}")
+    model=RandomForestRegressionModel.load(model_dir)
+
     predict_bike_usage()

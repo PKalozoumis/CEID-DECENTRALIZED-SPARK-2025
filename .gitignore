@@ -3,3 +3,11 @@ old_code/alt.py
 old_code/env
 old_code/test.py
 old_code/checkpoint
+diagrams
+bike_sharing.log
+api_key.json
+query.*
+models
+read_from_db.py
+server.py
+tests
