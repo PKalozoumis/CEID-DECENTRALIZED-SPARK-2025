@@ -568,8 +568,6 @@ def log_and_print(msg):
 #==========================================================================================================
 if __name__ == "__main__":
 
-    producer = create_producer()
-
     #DEBUG: Arguments
     #------------------------------------------------------------------------------------
     parser = argparse.ArgumentParser(description="Kafka producer for the bike sharing analytics system", allow_abbrev=False)
@@ -590,6 +588,8 @@ if __name__ == "__main__":
     parser.add_argument("-offset", type=int, action="store", default=0, help="Time offset for all timestamps in seconds")
     parser.add_argument("-stations", type=str, action="store", default=None, help="Path to a JSON list containing the station IDs to test")
     args = parser.parse_args()
+
+    producer = create_producer()
 
     #DEBUG: Load test stations
     #------------------------------------------------------------------------------------
