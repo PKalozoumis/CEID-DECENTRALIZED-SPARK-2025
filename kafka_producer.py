@@ -209,7 +209,7 @@ def request_api(api: str):
 #==========================================================================================================
 
 #Periodically updates station_information data
-#This data is static and is stored in a file, from which the station_information task pulls it
+#This data is static and is stored in the info_data variable, from which the station_information task pulls it
 def update_info():
     global info_updating
     info_updating = True
