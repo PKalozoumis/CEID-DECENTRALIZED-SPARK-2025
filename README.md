@@ -153,7 +153,7 @@ If you open MongoDB compass, you should start seeing the raw joins immediately. 
 This was a team project, so I also want to thank my partner for his immense help!
 
 
-<table>
+<table align="center">
   <tr>
     <td align="center">
       <a href="https://github.com/PKalozoumis">
