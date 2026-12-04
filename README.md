@@ -60,7 +60,7 @@ echo "export KAFKA_HOME=<full_kafka_path>/kafka_2.13-3.9.0" >> ~/.bashrc
 
 Now go to [Spark's download page](https://spark.apache.org/downloads.html) and find version `3.5.3`. Older versions can also be found in the [archive](https://archive.apache.org/dist/spark/). Like before:
 ```
-wget https://archive.apache.org/dist/spark/spark-3.5.3/spark3.5.3-bin-hadoop3.tgz
+wget https://archive.apache.org/dist/spark/spark-3.5.3/spark-3.5.3-bin-hadoop3.tgz
 ```
 ```
 tar -xvzf kafka_2.13-3.9.0.tgz
