@@ -26,7 +26,7 @@ The purpose of this project is to develop a data streaming and processing pipeli
 
 - **Debugging tools** through command-line arguments, to accurately study the beast that is Structured Streaming...
 
-- The results from running the pipeline for a couple of days is available in `weather_corr.json`
+- The results from running the pipeline for a couple of days are available in `weather_corr.json`
 
 
 <p align="center">
@@ -208,7 +208,7 @@ python kafka_producer.py
 ```
 If you open MongoDB compass, you should start seeing the raw joins immediately. The first actually meaningful statistics will show up 1-2 hours later (depending on when you started), once `station_information` refreshes and the hourly window closes (at the start of each hour). This is due to the time conditions/ watermarking.
 
-For the machine learning part, you can load `weather_corr.json` instead of waiting for data to generate, which includes our results from a couple of days of running this pipeline.
+For the machine learning part, instead of waiting for training data to accumulate, you can load `weather_corr.json` into a MongoDB collection with the same name. This file includes our results from a couple of days of running this pipeline.
 
 To create the model, run:
 ```shell
