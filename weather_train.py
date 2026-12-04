@@ -3,7 +3,6 @@ from pyspark.ml.evaluation import RegressionEvaluator
 from pyspark.sql import SparkSession, DataFrame
 from pyspark.sql.functions import unix_timestamp, col, date_trunc
 from pyspark.ml.feature import VectorAssembler
-import configparser
 import argparse
 import os
 import sys
@@ -12,13 +11,18 @@ import requests
 import json
 from datetime import datetime
 from pyspark.sql import functions as F
+from dotenv import load_dotenv
+
+load_dotenv()
 
 #===================================================================================================
 
-config = configparser.ConfigParser()
-config.read("config.ini")
-
-mongo_uri = f"mongodb://{config['Database']['host']}:{config['Database']['port']}/{config['Database']['db']}.{config['Database']['final_collection']}"
+mongo_uri = (
+    f"mongodb://{os.getenv('DECENTRALIZED_MONGO_HOST')}:"
+    f"{os.getenv('DECENTRALIZED_MONGO_PORT')}/"
+    f"{os.getenv('DECENTRALIZED_MONGO_DBNAME')}."
+    f"{os.getenv('DECENTRALIZED_MONGO_FINAL_COLLECTION')}"
+)
 
 spark = SparkSession.builder.appName("Training")\
     .config('spark.mongodb.read.connection.uri', mongo_uri)\
@@ -54,7 +58,7 @@ if __name__ == "__main__":
     print("===========================================================================================")
 
     parser = argparse.ArgumentParser(description="Model training and evaluation for the bike sharing analytics system", allow_abbrev=False)
-    parser.add_argument("-name", type=str, action="store", default="random_forest_predictor", help="Name of the trained model")
+    parser.add_argument("--name", type=str, action="store", default="random_forest_predictor", help="Name of the trained model")
     parser.add_argument("--remote", action="store_true", default=False, help="Train on a remote dataset")
     args = parser.parse_args()
 
@@ -74,7 +78,7 @@ if __name__ == "__main__":
 
     if not args.remote: #Use local data
 
-        print(f"Loading data from MongoDB database at {config['Database']['host']}:{config['Database']['port']}")
+        print(f"Loading data from MongoDB database at {os.getenv('DECENTRALIZED_MONGO_HOST')}:{os.getenv('DECENTRALIZED_MONGO_PORT')}")
 
         # Load data from the database and transform it
         data = spark.read.format("mongodb").load()

@@ -1,0 +1,19 @@
+[project]
+name = "dec"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "PKalozoumis", email = "panagiotis.kalozoumis@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "apscheduler>=3.11.3",
+    "colorama>=0.4.6",
+    "dotenv>=0.9.9",
+    "kafka-python>=3.0.13",
+    "pymongo>=4.20.2",
+    "pyspark[sql]==3.5.3",
+    "requests>=2.34.2",
+    "setuptools>=84.2.1",
+]

@@ -1197,3 +1197,18 @@
 2026-11-05 23:53:47,651 - INFO - Final statistics: (info: 1 status: 5 weather: 1 info_update: 1)
 2026-11-05 23:53:47,660 - INFO - 
 
+2026-12-04 21:41:57,250 - INFO - Connected to Kafka broker on localhost:9092 successfully
+2026-12-04 21:41:57,251 - INFO - Set TTL values: (status_ttl=None, info_ttl=3600, weather_api_rate=1200, info_update_rate=10800)
+2026-12-04 21:41:57,251 - INFO - Updating info dataset
+2026-12-04 21:41:57,251 - INFO - Requesting API: info
+2026-12-04 21:41:57,855 - INFO - Called weather_info
+2026-12-04 21:41:57,855 - INFO - Requesting API: weather
+2026-12-04 21:41:58,230 - INFO - Called station_information
+2026-12-04 21:42:10,345 - INFO - Called station_status
+2026-12-04 21:42:10,345 - INFO - Requesting API: status
+2026-12-04 21:43:23,691 - INFO - Called station_status
+2026-12-04 21:43:23,692 - INFO - Requesting API: status
+2026-12-04 21:43:58,572 - INFO - Shutting down with total time: 0d 00:01:34
+2026-12-04 21:43:58,572 - INFO - Final statistics: (info: 1 status: 2 weather: 1 info_update: 1)
+2026-12-04 21:43:58,577 - INFO - 
+

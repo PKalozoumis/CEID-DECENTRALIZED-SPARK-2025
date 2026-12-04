@@ -8,18 +8,18 @@ from pyspark.sql.types import StructType, StructField, StringType, FloatType, Ti
 import json
 import sys
 from pymongo import MongoClient
-import configparser
+from dotenv import load_dotenv
+import os
 
-config = configparser.ConfigParser()
-config.read("config.ini")
+load_dotenv()
 
 #Spark session object
 spark = None
 
 #Use Pymongo to store the performance metrics
-metrics_client = MongoClient(f"mongodb://{config['Database']['host']}:{config['Database']['port']}/")
-metrics_db = metrics_client[config['Database']['db']]
-metrics_collection = metrics_db[config['Database']['metrics_collection']]
+metrics_client = MongoClient(f"mongodb://{os.getenv('DECENTRALIZED_MONGO_HOST')}:{os.getenv('DECENTRALIZED_MONGO_PORT')}/")
+metrics_db = metrics_client[os.getenv("DECENTRALIZED_MONGO_DBNAME")]
+metrics_collection = metrics_db[os.getenv("DECENTRALIZED_MONGO_METRICS_COLLECTION")]
     
 #=====================================================================================
 
@@ -82,7 +82,7 @@ def write_to_collection(df: DataFrame, collection: str, query_name: str = None) 
         query_name = collection
 
     def mdb_write(batch, batch_id):
-        mongo_uri = f"mongodb://{config['Database']['host']}:{config['Database']['port']}/{config['Database']['db']}.{collection}"
+        mongo_uri = f"mongodb://{os.getenv('DECENTRALIZED_MONGO_HOST')}:{os.getenv('DECENTRALIZED_MONGO_PORT')}/{os.getenv('DECENTRALIZED_MONGO_DBNAME')}.{collection}"
 
         batch.write\
             .format("mongodb")\
@@ -125,14 +125,14 @@ def kafka_session(spark: SparkSession, topic: str) -> DataFrame:
     elif topic == "station_status": schema = station_status_schema
     elif topic == "station_information": schema = station_information_schema
 
-    streaming_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{config['Kafka']['host']}:{config['Kafka']['port']}").option("subscribe", topic).load()
+    streaming_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{os.getenv('DECENTRALIZED_KAFKA_HOST')}:{os.getenv('DECENTRALIZED_KAFKA_PORT')}").option("subscribe", topic).load()
     return streaming_df.select(from_json(col("value").cast("string"), schema).alias("data")).select("data.*")
 
 #=================================================================================================
 
 #subscribe to the special kafka topic for the shutdown
 def read_shutdown_kafka(spark: SparkSession,topic="shutdown"):
-    shutdown_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{config['Kafka']['host']}:{config['Kafka']['port']}").option("subscribe", topic).load()
+    shutdown_df = spark.readStream.format("kafka").option("kafka.bootstrap.servers",f"{os.getenv('DECENTRALIZED_KAFKA_HOST')}:{os.getenv('DECENTRALIZED_KAFKA_PORT')}").option("subscribe", topic).load()
 
     return shutdown_df.select(from_json(col("value").cast("string"), shutdown_schema).alias("data")).select("data.*").filter(col("message")=="shutdown")
 
@@ -170,7 +170,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     )
 
     #Store raw data (joined) to database
-    write_to_collection(station_joined, config['Database']['joined_collection'])
+    write_to_collection(station_joined, os.getenv("DECENTRALIZED_MONGO_JOINED_COLLECTION"))
 
     #Calculate minutely utilization for each station separately
     util = station_joined.withColumn("utilization", (col("num_docks_available"))/col("capacity"))
@@ -207,7 +207,7 @@ def data_processing(status_df: DataFrame, info_df: DataFrame, weather_df: DataFr
     select("timestamp", "city_name", "temperature", "wind_speed", "precipitation", "cloudiness", "avg_util", "max_util", "min_util", "stddev_util")
     
     #Write final result to database
-    write_to_collection(weather_corr, config['Database']['final_collection'])
+    write_to_collection(weather_corr, os.getenv("DECENTRALIZED_MONGO_FINAL_COLLECTION"))
         
 #=================================================================================================
 spark = spark_session()

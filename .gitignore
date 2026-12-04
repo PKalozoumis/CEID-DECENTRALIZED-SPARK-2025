@@ -11,3 +11,5 @@ read_from_db.py
 server.py
 venv
 tests/
+.venv
+.env
