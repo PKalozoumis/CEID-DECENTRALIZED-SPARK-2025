@@ -172,7 +172,7 @@ wheels = [
 ]
 
 [[package]]
-name = "dec"
+name = "decentralized"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
